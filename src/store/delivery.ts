@@ -1,6 +1,4 @@
-/* ------------------
-   配信キュー・ダイジェスト集約・配信判断の監査記録。
-   ------------------ */
+/* 📡 配信キュー・ダイジェスト集約・配信判断の監査記録。 */
 import {randomUUID} from 'node:crypto';
 import type {
   DeliveryDecision,
@@ -75,9 +73,7 @@ export abstract class DeliveryStore extends EventStore {
 
   dueDeliveries(now = new Date(), limit = 50): DeliveryJob[] {
     /*
-     * ------------------
-     * 負のLIMITはSQLiteで無制限になるため必ず正規化する。
-     * ------------------
+     * 🗄️ 負のLIMITはSQLiteで無制限になるため必ず正規化する。
      */
     const rows = this.db
       .query(
@@ -96,10 +92,9 @@ export abstract class DeliveryStore extends EventStore {
       >
     >,
   ): void {
-    /* ------------------
-       パッチされた列だけを原子的に更新する。読み込み→全列書き戻しだと
+    /* 📁 パッチされた列だけを原子的に更新する。読み込み→全列書き戻しだと
        並行更新（試行回数とステータス等）が互いを上書きしてしまう。
-       ------------------ */
+     */
     const sets: string[] = [];
     const params: (string | number | null)[] = [];
     if (patch.status !== undefined) {
@@ -129,9 +124,7 @@ export abstract class DeliveryStore extends EventStore {
   }
 
   /**
-   * ------------------
-   * イベント+チャンネルの直近配信時刻（クールダウン確認用）。
-   * ------------------
+   * 📡 イベント+チャンネルの直近配信時刻（クールダウン確認用）。
    */
   lastDeliveryAt(eventId: string, channel: string): string | null {
     const r = this.db
@@ -153,11 +146,9 @@ export abstract class DeliveryStore extends EventStore {
   }
 
   /**
-   * ------------------------------------------------------------------
-   * カットオフ以降にソース向けに作成された非即時配信（ダイジェストと
+   * 📡 カットオフ以降にソース向けに作成された非即時配信（ダイジェストと
    * 集約経路ジョブ）。ソース別レート制限を駆動する。即時（高深刻度
    * 迂回）ジョブは数にも入らずブロックもされない。
-   * ------------------------------------------------------------------
    */
   countRateLimitedDeliveries(
     sourceId: string,
@@ -177,9 +168,7 @@ export abstract class DeliveryStore extends EventStore {
   }
 
   /*
-   * ------------------
-   * ダイジェスト集約
-   * ------------------
+   * 💡 ダイジェスト集約
    */
 
   addDigestItem(
@@ -251,9 +240,7 @@ export abstract class DeliveryStore extends EventStore {
   }
 
   /**
-   * ------------------
-   * バケットの最も早い保留ウィンドウ終了（新項目はそのウィンドウへ参加）。
-   * ------------------
+   * 🚀 バケットの最も早い保留ウィンドウ終了（新項目はそのウィンドウへ参加）。
    */
   pendingDigestWindowEnd(bucketKey: string): string | null {
     const r = this.db
@@ -265,11 +252,9 @@ export abstract class DeliveryStore extends EventStore {
   }
 
   /**
-   * ------------------------------------------------------------------
-   * 集約ウィンドウが閉じたバケットキーと、最古項目が最大年齢を超えた
+   * 💡 集約ウィンドウが閉じたバケットキーと、最古項目が最大年齢を超えた
    * バケット（レート制限を越えて強制送出する。繰り越しでウィンドウが
    * 遠い将来まで延びていても同様）。
-   * ------------------------------------------------------------------
    */
   dueDigestBuckets(now = new Date(), maxAgeSec = 0): string[] {
     const ageCutoff =
@@ -288,9 +273,7 @@ export abstract class DeliveryStore extends EventStore {
   }
 
   /**
-   * ------------------
-   * イベントの保留中ダイジェスト項目（回復オフセット検索用）。
-   * ------------------
+   * 💡 イベントの保留中ダイジェスト項目（回復オフセット検索用）。
    */
   findPendingDigestItem(eventId: string): DigestItem | null {
     const r = this.db
@@ -303,9 +286,7 @@ export abstract class DeliveryStore extends EventStore {
 
   markDigestItemOffset(id: string, now = new Date()): void {
     /*
-     * ------------------
-     * 保留中かつ未相殺の項目だけ。確定済み項目を変更しない。
-     * ------------------
+     * 💡 保留中かつ未相殺の項目だけ。確定済み項目を変更しない。
      */
     this.db
       .query(
@@ -316,9 +297,7 @@ export abstract class DeliveryStore extends EventStore {
   }
 
   /**
-   * ------------------
-   * バケット全体を延期する（レート制限）: ウィンドウを延ばし繰り越しを数える。
-   * ------------------
+   * 💡 バケット全体を延期する（レート制限）: ウィンドウを延ばし繰り越しを数える。
    */
   carryDigestBucket(bucketKey: string, windowEndsAt: string): number {
     const res = this.db
@@ -330,9 +309,7 @@ export abstract class DeliveryStore extends EventStore {
   }
 
   /**
-   * ------------------
-   * バケットウィンドウを即座に閉じる（初回同期ダイジェスト）。
-   * ------------------
+   * 💡 バケットウィンドウを即座に閉じる（初回同期ダイジェスト）。
    */
   closeDigestBucket(bucketKey: string, now = new Date()): number {
     const res = this.db
@@ -346,10 +323,9 @@ export abstract class DeliveryStore extends EventStore {
   }
 
   markDigestItemsDigested(ids: string[], digestJobId: string): void {
-    /* ------------------
-       保留中の項目だけを確定させる。再実行や重複idで確定済み項目の
+    /* 💡 保留中の項目だけを確定させる。再実行や重複idで確定済み項目の
        紐付け先ジョブを上書きしない（冪等）。
-       ------------------ */
+     */
     const stmt = this.db.query(
       "UPDATE delivery_digest_items SET status='digested', digest_job_id=? " +
         "WHERE id=? AND status='pending'",
@@ -407,9 +383,7 @@ export abstract class DeliveryStore extends EventStore {
       this.onDecision?.(decision);
     } catch {
       /*
-       * ------------------
-       * シンクが配信を壊してはならない
-       * ------------------
+       * 📡 シンクが配信を壊してはならない
        */
     }
     return decision;
@@ -488,9 +462,7 @@ export abstract class DeliveryStore extends EventStore {
   }
 
   /**
-   * ------------------
-   * バケットごとにグループ化した保留中ダイジェスト項目（運用者画面）。
-   * ------------------
+   * 🖥️ バケットごとにグループ化した保留中ダイジェスト項目（運用者画面）。
    */
   pendingDigestBuckets(): PendingDigestBucket[] {
     const rows = this.db
@@ -521,9 +493,7 @@ export abstract class DeliveryStore extends EventStore {
   }
 
   /**
-   * ------------------
-   * admin API向け集約カウンタ（保留、溢れ、判断）。
-   * ------------------
+   * 🔌 admin API向け集約カウンタ（保留、溢れ、判断）。
    */
   deliveryStats(): {
     pendingDigestItems: number;
@@ -550,17 +520,13 @@ export abstract class DeliveryStore extends EventStore {
   }
 
   /*
-   * ------------------
-   * 配信時間の実測
-   * ------------------
+   * 📡 配信時間の実測
    */
 
   /**
-   * ------------------------------------------------------------------
-   * 遷移1件の実測サンプルを記録する。compatSentAtは送出前に記録する
+   * 📡 遷移1件の実測サンプルを記録する。compatSentAtは送出前に記録する
    * ため通常nullで、実際のSSE送出時にmarkLatencyCompatSentが埋める。
    * 計測失敗で配信を止めないよう、呼び出し側で例外を隔離すること。
-   * ------------------------------------------------------------------
    */
   recordLatencySample(
     s: Omit<DeliveryLatencySample, 'id' | 'createdAt'>,
@@ -592,12 +558,11 @@ export abstract class DeliveryStore extends EventStore {
     return sample;
   }
 
-  /* ------------------
-     互換APIのSSE送出時刻を、同じイベント・遷移の最新サンプルへ
+  /* 📡 互換APIのSSE送出時刻を、同じイベント・遷移の最新サンプルへ
      後付けする。集約フレームは合流待ちの後に送出されるため、
      記録時点では送出時刻が未定である。既に送出時刻がある場合は
      最初の送出を保持し、上書きしない。対象が無ければ何もしない。
-     ------------------ */
+   */
   markLatencyCompatSent(
     eventId: string,
     transition: string,
@@ -616,13 +581,11 @@ export abstract class DeliveryStore extends EventStore {
   }
 
   /**
-   * ------------------------------------------------------------------
-   * 種別ごとの配信時間集計。sinceIso以降のサンプルが対象で、
+   * 📡 種別ごとの配信時間集計。sinceIso以降のサンプルが対象で、
    * 情報源時刻が無いもの、検知より未来のもの（予報の対象時刻等）、
    * 7日を超えるもの（発生から大きく遅れた続報・履歴補完）は
    * excludedとして数え、所要時間の集計からは除く。段階ごとの
    * 所要時間は情報源時刻を起点とする。
-   * ------------------------------------------------------------------
    */
   latencyStats(
     sinceIso: string,

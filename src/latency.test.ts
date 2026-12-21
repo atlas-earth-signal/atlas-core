@@ -1,6 +1,4 @@
-/* ------------------
-   配信時間の実測と停電市区町村差分の回帰テスト。
-   ------------------ */
+/* 🧪 配信時間の実測と停電市区町村差分の回帰テスト。 */
 import {describe, test} from 'node:test';
 
 import {expect} from 'expect';
@@ -31,16 +29,12 @@ describe('delivery latency samples', () => {
         );
       }
       /*
-       * ------------------
-       * 送出時刻は最初の1回だけ保持する。
-       * ------------------
+       * 🕐 送出時刻は最初の1回だけ保持する。
        */
       store.markLatencyCompatSent('ev-10', 'new', new Date(iso(12)));
       store.markLatencyCompatSent('ev-10', 'new', new Date(iso(99)));
       /*
-       * ------------------
-       * 情報源時刻なし・未来・古すぎるものは除外して数える。
-       * ------------------
+       * 🕐 情報源時刻なし・未来・古すぎるものは除外して数える。
        */
       store.recordLatencySample(
         {
@@ -149,10 +143,9 @@ describe('power-outage previous households', () => {
       expect(second.event.metadata.previousHouseholds).toBe(100);
       expect(second.event.metadata.previousStatus).toBe('active');
 
-      /* ------------------
-         変化のない再ポーリングでは差分を持ち越し、
+      /* 🕐 変化のない再ポーリングでは差分を持ち越し、
          updatedAtも進めない。
-         ------------------ */
+       */
       const third = store.upsertEvent(
         input(150),
         new Date(T0.getTime() + 1200_000),
@@ -162,9 +155,7 @@ describe('power-outage previous households', () => {
       expect(third.event.updatedAt).toBe(second.event.updatedAt);
 
       /*
-       * ------------------
-       * 有効集合クローズ（復旧）でも前回戸数を残す。
-       * ------------------
+       * 💡 有効集合クローズ（復旧）でも前回戸数を残す。
        */
       const closed = store.closeMissingActiveSetEvents({
         sourceId: 'power-outage',

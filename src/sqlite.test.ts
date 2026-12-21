@@ -1,7 +1,6 @@
-/* ------------------
-   SqliteDatabase（node:sqliteラッパー）の回帰テスト。
+/* 🧪 SqliteDatabase（node:sqliteラッパー）の回帰テスト。
    ラッパーの呼び出し形が期待どおり動くことを固定する。
-   ------------------ */
+ */
 import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -21,9 +20,7 @@ describe('SqliteDatabase', () => {
       expect(inserted).toEqual({changes: 1, lastInsertRowid: 1});
       expect(db.query('SELECT name FROM t').all()).toEqual([{name: 'a'}]);
       /*
-       * ------------------
-       * undefined/真偽値は null/1 へ正規化して束縛する。
-       * ------------------
+       * 🔄 undefined/真偽値は null/1 へ正規化して束縛する。
        */
       db.run('INSERT INTO t (name) VALUES (?)', undefined);
       expect(db.query('SELECT name FROM t WHERE id = 2').get()).toEqual({
@@ -48,10 +45,9 @@ describe('SqliteDatabase', () => {
           throw new Error('fail');
         })(),
       ).toThrow('fail');
-      /* ------------------
-         内側の失敗は内側だけを巻き戻し、外側で捕捉すれば
+      /* 🚨 内側の失敗は内側だけを巻き戻し、外側で捕捉すれば
          外側の変更は確定できる。
-         ------------------ */
+       */
       db.transaction(() => {
         db.run('INSERT INTO t (name) VALUES (?)', 'outer');
         expect(() =>

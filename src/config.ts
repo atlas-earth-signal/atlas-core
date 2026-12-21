@@ -2,9 +2,7 @@ import {canonicalKind, isSeverity, SEVERITIES} from './types.ts';
 import type {Kind, Severity} from './types.ts';
 
 /**
- * ------------------
- * 環境変数から解析済みの実行時設定。生成は parseConfig のみが行う。
- * ------------------
+ * ⚙️ 環境変数から解析済みの実行時設定。生成は parseConfig のみが行う。
  */
 export interface AtlasConfig {
   host: string;
@@ -12,31 +10,23 @@ export interface AtlasConfig {
   dbPath: string;
   adminToken: string | null;
   /**
-   * ------------------
-   * RBACトークン。各16文字以上、全て相異なる。未設定=そのロールは利用不可。
-   * ------------------
+   * 🔐 RBACトークン。各16文字以上、全て相異なる。未設定=そのロールは利用不可。
    */
   operatorToken: string | null;
   viewerToken: string | null;
   /**
-   * ------------------------------------------------------------------
-   * 承認ゲート: 種別が列挙され（空=全種別）、深刻度が
+   * 📡 承認ゲート: 種別が列挙され（空=全種別）、深刻度が
    * approvalMinSeverity以上（null=全て）の遷移は、配信前に運用者の
    * 承認を待つ。両方未設定=ゲートなし。
-   * ------------------------------------------------------------------
    */
   approvalKinds: Kind[];
   approvalMinSeverity: Severity | null;
   /**
-   * ------------------
-   * 保留中の承認はこの秒数後に失効する。0=失効しない。
-   * ------------------
+   * 💡 保留中の承認はこの秒数後に失効する。0=失効しない。
    */
   approvalTtlSec: number;
   /**
-   * ------------------
-   * 空=認証情報不要な実装済み全ソース。
-   * ------------------
+   * 🔐 空=認証情報不要な実装済み全ソース。
    */
   enabledSources: string[];
   deliveryMode: 'dry-run' | 'live';
@@ -46,220 +36,158 @@ export interface AtlasConfig {
   deliveryMaxAttempts: number;
   deliveryMinSeverity: Severity;
   /**
-   * ------------------
-   * ダイジェスト集約+ソース別レート制限（既定オン）。
-   * ------------------
+   * ⚙️ ダイジェスト集約+ソース別レート制限（既定オン）。
    */
   deliveryAggregation: boolean;
   /**
-   * ------------------
-   * この深刻度以上では集約を迂回して即時配信する。
-   * ------------------
+   * 📡 この深刻度以上では集約を迂回して即時配信する。
    */
   deliveryImmediateSeverity: Severity;
   /**
-   * ------------------
-   * ソース×種別ごとの集約ウィンドウ（秒）。
-   * ------------------
+   * 📥 ソース×種別ごとの集約ウィンドウ（秒）。
    */
   deliveryDigestWindowSec: number;
   /**
-   * ------------------
-   * 1つのダイジェストに載せる代表例の数。
-   * ------------------
+   * 💡 1つのダイジェストに載せる代表例の数。
    */
   deliveryDigestMaxExamples: number;
   /**
-   * ------------------
-   * レートウィンドウあたりソースごとの非即時配信上限。0=無制限。
-   * ------------------
+   * 📡 レートウィンドウあたりソースごとの非即時配信上限。0=無制限。
    */
   deliveryRateLimitCount: number;
   deliveryRateLimitWindowSec: number;
   /**
-   * ------------------
-   * バケットあたり保留中ダイジェスト項目の上限。0=無制限。
-   * ------------------
+   * 💡 バケットあたり保留中ダイジェスト項目の上限。0=無制限。
    */
   deliveryDigestMaxPending: number;
   /**
-   * ------------------
-   * これより古いダイジェストをレート制限を迂回して強制送出する。0=しない。
-   * ------------------
+   * 💡 これより古いダイジェストをレート制限を迂回して強制送出する。0=しない。
    */
   deliveryDigestMaxAgeSec: number;
   /**
-   * ------------------
-   * 初回同期の滞留分の扱い: ソースごとに1ダイジェスト、無音、または通常。
-   * ------------------
+   * 📥 初回同期の滞留分の扱い: ソースごとに1ダイジェスト、無音、または通常。
    */
   deliveryInitialSync: 'digest' | 'silent' | 'normal';
   /**
-   * ------------------
-   * ダイジェストから参照される任意のコンソールベースURL。
-   * ------------------
+   * 🖥️ ダイジェストから参照される任意のコンソールベースURL。
    */
   consoleUrl: string | null;
   /**
-   * ---------------------------------------------------------------
-   * Discord配信へ速報画像カードを添付する（既定オフ）。
+   * 🖼️ Discord配信へ速報画像カードを添付する（既定オフ）。
    * PNGを優先（Discordインラインプレビュー）。SVGはフォールバック。
-   * ---------------------------------------------------------------
    */
   flashImageAttach: boolean;
   /**
-   * ------------------
-   * PNGラスタライズ: auto（試行しSVGへフォールバック）またはoff。
-   * ------------------
+   * 🖼️ PNGラスタライズ: auto（試行しSVGへフォールバック）またはoff。
    */
   flashImagePng: 'auto' | 'off';
   /**
-   * ------------------
-   * PNG描画用CJKフォントのファイル/ディレクトリ。null=自動検出。
-   * ------------------
+   * 🖼️ PNG描画用CJKフォントのファイル/ディレクトリ。null=自動検出。
    */
   flashFontPath: string | null;
   /**
-   * ------------------
-   * Discord botトークン: チャンネル別購読の配信を有効化する。
-   * ------------------
+   * 🔐 Discord botトークン: チャンネル別購読の配信を有効化する。
    */
   discordBotToken: string | null;
   /**
-   * ------------------
-   * Discordアプリケーション公開鍵（hex）: interactionsエンドポイントを有効化する。
-   * ------------------
+   * 💬 Discordアプリケーション公開鍵（hex）: interactionsエンドポイントを有効化する。
    */
   discordPublicKey: string | null;
   /**
-   * ------------------
-   * Discordアプリケーションid（コマンド登録の参照用）。
-   * ------------------
+   * 💬 Discordアプリケーションid（コマンド登録の参照用）。
    */
   discordApplicationId: string | null;
   /*
-   * ------------------
-   * Discordライブ投稿先チャンネルid。botトークンと併せて有効化。
-   * ------------------
+   * 🔐 Discordライブ投稿先チャンネルid。botトークンと併せて有効化。
    */
   discordLiveChannelId: string | null;
   discordLiveIntervalSec: number;
   /*
-   * ------------------
-   * Discordボイス読み上げ先（ギルドidとボイスチャンネルid）。
-   * ------------------
+   * 💬 Discordボイス読み上げ先（ギルドidとボイスチャンネルid）。
    */
   discordGuildId: string | null;
   discordVoiceChannelId: string | null;
   retentionEventDays: number;
   retentionRawDays: number;
-  /* ------------------
-     ソースごとに保持する生ペイロードの最新件数（0=件数制限なし）。
+  /* 🗄️ ソースごとに保持する生ペイロードの最新件数（0=件数制限なし）。
      大きな一覧を高頻度で取得する経路では日数保持だけではDBが際限なく
      膨らむため、再処理に必要な直近分だけへ絞るための上限。
-     ------------------ */
+   */
   retentionRawPerSource: number;
   /**
-   * ------------------
-   * コンソール地図タイル（既定オン。off=自前描画の模式図のみ）。
-   * ------------------
+   * 🗺️ コンソール地図タイル（既定オン。off=自前描画の模式図のみ）。
    */
   mapTilesEnabled: boolean;
   /**
-   * ------------------
-   * 既定タイルレイヤー: gsi-pale | gsi-std | osm | custom | self-hosted。
-   * ------------------
+   * 🗺️ 既定タイルレイヤー: gsi-pale | gsi-std | osm | custom | self-hosted。
    */
   mapTileLayer: 'gsi-pale' | 'gsi-std' | 'osm' | 'custom' | 'self-hosted';
   /**
-   * ------------------
-   * 自己ホストタイルソース: XYZタイルディレクトリまたは.mbtilesファイル。
-   * ------------------
+   * 🗺️ 自己ホストタイルソース: XYZタイルディレクトリまたは.mbtilesファイル。
    */
   mapTileSource: string | null;
   /**
-   * ------------------
-   * 自己ホストレイヤーの帰属表示（MBTilesメタデータを上書き）。
-   * ------------------
+   * 📄 自己ホストレイヤーの帰属表示（MBTilesメタデータを上書き）。
    */
   mapTileSourceAttribution: string | null;
   /**
-   * ------------------
-   * {z}/{x}/{y} を含むカスタムタイルURLテンプレート（custom時は必須）。
-   * ------------------
+   * 🗺️ {z}/{x}/{y} を含むカスタムタイルURLテンプレート（custom時は必須）。
    */
   mapTileUrl: string | null;
   /**
-   * ------------------
-   * カスタムレイヤーに表示する帰属テキスト。
-   * ------------------
+   * 📄 カスタムレイヤーに表示する帰属テキスト。
    */
   mapTileAttribution: string | null;
   /**
-   * ----------------------------------------------------------------
-   * 公開面ポリシー（docs/source-coverage.md参照）:
+   * 🌋 公開面ポリシー（docs/source-coverage.md参照）:
    * corsOrigins空=CORS無効（同一オリジンのみ）。
    * publicSources/internalSourcesはソースのカタログ既定の可視性を
    * 明示的に上書きする（opt-inソースは有効化しても既定では内部用）。
    * publicEewは公開面でのEEWを制御する
    * （off=非表示、summary=表示項目のみ、full=保存どおり）。
-   * ----------------------------------------------------------------
    */
   corsOrigins: string[];
   publicSources: string[];
   internalSources: string[];
   publicEew: 'off' | 'summary' | 'full';
   /**
-   * ------------------
-   * ETagとともに通知する公開GETキャッシュ寿命（秒）。
-   * ------------------
+   * 📡 ETagとともに通知する公開GETキャッシュ寿命（秒）。
    */
   publicCacheMaxAgeSec: number;
   /**
-   * ------------------
-   * IPごとの公開面レート制限。0=無制限。
-   * ------------------
+   * 💡 IPごとの公開面レート制限。0=無制限。
    */
   publicRateLimitCount: number;
   publicRateLimitWindowSec: number;
   /**
-   * ------------------
-   * SSE再生用リングバッファサイズ（メッセージ数）。0=再生なし。
-   * ------------------
+   * 📡 SSE再生用リングバッファサイズ（メッセージ数）。0=再生なし。
    */
   sseReplayBufferSize: number;
   /**
-   * ------------------
-   * 公開レート制限のクライアントIPにX-Forwarded-Forを信頼する。
-   * ------------------
+   * 💡 公開レート制限のクライアントIPにX-Forwarded-Forを信頼する。
    */
   trustProxy: boolean;
   /**
-   * ----------------------------------------------------------------
-   * アクティブ集合の閉鎖（既定オン）: カタログ項目がアクティブ集合を
+   * ⚙️ アクティブ集合の閉鎖（既定オン）: カタログ項目がアクティブ集合を
    * 宣言するポーリングソースは、正常に読み取れた一覧から消えた
    * イベントを解決/失効させる。off=不在では決して閉じない
    * （キルスイッチ。docs/source-coverage.md参照）。
-   * ----------------------------------------------------------------
    */
   activeSetClosure: boolean;
   /**
-   * -------------------------------------------------------------
-   * 経路横断のインシデント重複排除（既定オン）: 複数経路からの同一
+   * 🌋 経路横断のインシデント重複排除（既定オン）: 複数経路からの同一
    * 地震/EEW/津波は1回だけ配信・表示され、ソースは集約される。
    * off=各経路の報告は独立する
    * （キルスイッチ。docs/source-coverage.md参照）。
-   * -------------------------------------------------------------
    */
   incidentDedup: boolean;
-  /* ------------------
-     a2s互換API面（docs/compat-api.md）。ATLAS_COMPAT_API=onでない限り
+  /* 🔐 a2s互換API面（docs/compat-api.md）。ATLAS_COMPAT_API=onでない限り
      無効。各名前付きクライアントは自身のベアラートークン、EEWモード、
      明示許可された内部ソース、マスター許可リスト、1分あたりの
      レート制限を持つ。
      トークン値はこのメモリ内設定にのみ存在し、ログにもデータベースにも
      決して記録・保存されない。
-     ------------------ */
+   */
   compatApi: boolean;
   compatClients: CompatClientConfig[];
   compatRateLimitPerMin: number;
@@ -270,41 +198,31 @@ export interface AtlasConfig {
   cwaApiKey: string | null;
   dmdssApiKey: string | null;
   /**
-   * ------------------
-   * ATLAS_DMDSS_CLASSIFICATIONSの生値。ingestが解析する。
-   * ------------------
+   * 🔄 ATLAS_DMDSS_CLASSIFICATIONSの生値。ingestが解析する。
    */
   dmdssClassifications: string | null;
 }
 
 /*
- * ------------------
- * 互換APIクライアント設定
- * ------------------
+ * 🔌 互換APIクライアント設定
  */
 export interface CompatClientConfig {
   name: string;
   token: string;
   eewMode: 'off' | 'summary' | 'full';
   /*
-   * ------------------
-   * 明示許可された内部経路
-   * ------------------
+   * 💡 明示許可された内部経路
    */
   sources: string[];
   /*
-   * ------------------
-   * null は内部専用を除く全マスター
-   * ------------------
+   * 📋 null は内部専用を除く全マスター
    */
   masters: string[] | null;
   rateLimitPerMin: number;
 }
 
 /**
- * ------------------
- * 設定検証の失敗。全問題を problems に列挙し、起動を止める。
- * ------------------
+ * ⚙️ 設定検証の失敗。全問題を problems に列挙し、起動を止める。
  */
 export class ConfigError extends Error {
   readonly problems: string[];
@@ -315,11 +233,10 @@ export class ConfigError extends Error {
   }
 }
 
-/* ------------------
-   整数は10進表記のみ受け付ける。Number() 任せだと "0x10" や
+/* 💡 整数は10進表記のみ受け付ける。Number() 任せだと "0x10" や
    "1e3"、空白混じり、精度を失う巨大値まで通ってしまう。
    上限は日付・タイマー計算が溢れない範囲に収める。
-   ------------------ */
+ */
 const MAX_CONFIG_INT = 1_000_000_000;
 
 function int(
@@ -342,9 +259,7 @@ function int(
 }
 
 /*
- * ------------------
- * on/off（true/falseも可）フラグ。既定値を引数で受ける。
- * ------------------
+ * ⚙️ on/off（true/falseも可）フラグ。既定値を引数で受ける。
  */
 function boolFlag(
   env: Record<string, string | undefined>,
@@ -361,9 +276,7 @@ function boolFlag(
 }
 
 /*
- * ------------------
- * 列挙値。問題文字列は呼び出し側の従来文面をそのまま使う。
- * ------------------
+ * 💡 列挙値。問題文字列は呼び出し側の従来文面をそのまま使う。
  */
 function enumValue<T extends string>(
   env: Record<string, string | undefined>,
@@ -384,9 +297,7 @@ function enumValue<T extends string>(
 }
 
 /*
- * ------------------
- * カンマ区切りid一覧（空白除去・重複排除・順序保持）。
- * ------------------
+ * 📋 カンマ区切りid一覧（空白除去・重複排除・順序保持）。
  */
 function idList(
   env: Record<string, string | undefined>,
@@ -420,10 +331,9 @@ function url(
   }
 }
 
-/* ------------------
-   ループバック判定。大文字の LOCALHOST や 127.0.0.0/8 全体も
+/* 🔐 ループバック判定。大文字の LOCALHOST や 127.0.0.0/8 全体も
    ループバックであり、adminトークン必須の対象にしない。
-   ------------------ */
+ */
 function isLoopbackHost(host: string): boolean {
   const h = host
     .trim()
@@ -437,9 +347,7 @@ function isLoopbackHost(host: string): boolean {
 }
 
 /**
- * ------------------
- * 設定を解析・検証する。全問題を列挙して即時失敗する。
- * ------------------
+ * ⚙️ 設定を解析・検証する。全問題を列挙して即時失敗する。
  */
 export function parseConfig(
   env: Record<string, string | undefined>,
@@ -565,10 +473,8 @@ export function parseConfig(
       'ATLAS_MAP_TILE_SOURCE_ATTRIBUTION must be at most 200 characters',
     );
   }
-  // -----------------------------------------------------------
-  // 自己ホストソースを設定すると、それが既定レイヤーになる。ただし
+  // ⚙️ 自己ホストソースを設定すると、それが既定レイヤーになる。ただし
   // 運用者が明示的に他を選んだ場合は除く。
-  // -----------------------------------------------------------
   const mapTileLayer = enumValue(
     env,
     'ATLAS_MAP_TILE_LAYER',
@@ -671,9 +577,7 @@ export function parseConfig(
     problems,
   );
   /*
-   * ------------------
-   * 互換API設定の解析
-   * ------------------
+   * 🔌 互換API設定の解析
    */
   const compatApi = boolFlag(env, 'ATLAS_COMPAT_API', false, problems);
   const compatRateLimitPerMin = int(

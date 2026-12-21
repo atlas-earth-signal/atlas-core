@@ -1,37 +1,30 @@
-/* ------------------
-   アーカイブ検索と互換API向け現在集合の照会。
-   ------------------ */
+/* 🔌 アーカイブ検索と互換API向け現在集合の照会。 */
 import {SEVERITIES, severityRank} from '../types.ts';
 import type {AtlasEvent} from '../types.ts';
 import {decodeArchiveCursor, encodeArchiveCursor, toEvent} from './rows.ts';
 import type {ArchiveFilter, Row} from './rows.ts';
 import {clampLimit, clampOffset, placeholders, StoreBase} from './base.ts';
 
-/* ------------------
-   発生時刻の比較キー。既存行には +09:00 表記の occurred_at が
+/* 🗄️ 発生時刻の比較キー。既存行には +09:00 表記の occurred_at が
    残っており、文字列のまま比較すると Z 表記の検索範囲から
    漏れたり範囲外に混入したりする。SQLite の strftime で
    UTC 正規形へ寄せてから比較・並べる。
-   ------------------ */
+ */
 const OCCURRED_KEY =
   "strftime('%Y-%m-%dT%H:%M:%fZ', COALESCE(occurred_at, last_seen_at))";
 
 function canonicalIso(v: string): string {
   const ms = Date.parse(v);
-  // ------------------
-  // OCCURRED_KEY（strftime %f）と同じミリ秒付き表記に揃える。
+  // 💡 OCCURRED_KEY（strftime %f）と同じミリ秒付き表記に揃える。
   // 桁が違うと境界ちょうどの行が文字列比較で漏れる。
-  // ------------------
   return Number.isFinite(ms) ? new Date(ms).toISOString() : v;
 }
 
 export abstract class ArchiveStore extends StoreBase {
   /**
-   * --------------------------------------------------------------
-   * 全イベント（全ステータス）に対するアーカイブ検索。新しい順。
+   * 💡 全イベント（全ステータス）に対するアーカイブ検索。新しい順。
    * この後に別ページが存在する場合nextCursorは非nullである
    * （互換性のためoffsetページングも引き続き対応）。
-   * --------------------------------------------------------------
    */
   searchArchive(filter: ArchiveFilter = {}): {
     items: AtlasEvent[];
@@ -110,9 +103,7 @@ export abstract class ArchiveStore extends StoreBase {
         .query(`SELECT COUNT(*) AS c FROM events ${whereSql}`)
         .get(...params) as Row
     ).c as number;
-    // ------------------
-    // カーソル条件はページクエリにのみ適用し、総数には適用しない。
-    // ------------------
+    // 💡 カーソル条件はページクエリにのみ適用し、総数には適用しない。
     const pageWhere = [...where];
     const pageParams: (string | number)[] = [...params];
     const cursor = filter.cursor ? decodeArchiveCursor(filter.cursor) : null;
@@ -126,9 +117,7 @@ export abstract class ArchiveStore extends StoreBase {
     const pageWhereSql = pageWhere.length
       ? `WHERE ${pageWhere.join(' AND ')}`
       : '';
-    // ------------------
-    // 次ページの有無を知るため1行余分に取得する。
-    // ------------------
+    // 📥 次ページの有無を知るため1行余分に取得する。
     const rows = this.db
       .query(
         `SELECT *, rowid AS _rowid FROM events ${pageWhereSql}
@@ -152,12 +141,9 @@ export abstract class ArchiveStore extends StoreBase {
   }
 
   /*
-   * ------------------
-   * 互換API向け照会
-   * ------------------
+   * 🔌 互換API向け照会
    */
-  /* ------------------
-     a2s互換面向けの現在集合一覧。内容変更の新しい順。呼び出し側が、
+  /* 📋 a2s互換面向けの現在集合一覧。内容変更の新しい順。呼び出し側が、
      どの種別が解決済み行を保持するか（list種別）、どの種別が
      アクティブのみか（effective-set/snapshot種別）、list種別の保持下限、
      クライアントが見られるソースを決める。全てSQLで適用するため、
@@ -165,7 +151,7 @@ export abstract class ArchiveStore extends StoreBase {
      (updated_at, rowid)に対するアーカイブカーソル形式である。
 
 
-     ------------------ */
+   */
   listCurrentEvents(filter: {
     kinds?: string[];
     excludeKinds?: string[];
@@ -204,12 +190,11 @@ export abstract class ArchiveStore extends StoreBase {
       );
       params.push(...filter.excludeSourceIds);
     }
-    /* ------------------
-       アクティブ行は常に対象に数える（数か月の道路閉鎖も現在有効）。
+    /* 💡 アクティブ行は常に対象に数える（数か月の道路閉鎖も現在有効）。
        解決済み行は保持ウィンドウ内のlist種別のみ。失効行は決して
        現在有効ではない。
 
-       ------------------ */
+     */
     if (filter.resolvedKinds.length) {
       where.push(
         "(status = 'active' OR (status = 'resolved' AND " +
@@ -269,9 +254,7 @@ export abstract class ArchiveStore extends StoreBase {
   }
 
   /*
-   * ------------------
-   * 経路ごとの最終イベント時刻
-   * ------------------
+   * 🕐 経路ごとの最終イベント時刻
    */
   sourceLastEventAt(): Record<string, string> {
     const rows = this.db
@@ -288,9 +271,7 @@ export abstract class ArchiveStore extends StoreBase {
   }
 
   /*
-   * ------------------
-   * 種別ごとの現在件数
-   * ------------------
+   * 💡 種別ごとの現在件数
    */
   countCurrentEvents(filter: {
     kinds?: string[];

@@ -1,6 +1,4 @@
-/* ------------------
-   生ペイロード・ソース状態・Discord購読・保持期間の掃除。
-   ------------------ */
+/* 💬 生ペイロード・ソース状態・Discord購読・保持期間の掃除。 */
 import {randomUUID} from 'node:crypto';
 import type {RawPayloadMeta, SourceHealth, SourceState} from '../types.ts';
 import {clampLimit, clampOffset} from './base.ts';
@@ -15,17 +13,15 @@ export abstract class MiscStore extends ApprovalStore {
     contentType: string | null,
     now = new Date(),
   ): string {
-    /* ------------------
-       保存ペイロードは1MB（バイト）上限。生データは再処理/デバッグ用で
+    /* ⚠️ 保存ペイロードは1MB（バイト）上限。生データは再処理/デバッグ用で
        アーカイブではない。文字数で切ると多バイト文字で上限を超え、
        サロゲートペアの途中で切れて壊れるためバイト単位で切る。
-       ------------------ */
+     */
     const capped = capUtf8Bytes(body, 1_000_000);
-    /* ------------------
-       直近の保存分と本文が同一なら新規行を作らず取得時刻だけ進める。
+    /* 🗄️ 直近の保存分と本文が同一なら新規行を作らず取得時刻だけ進める。
        静的な一覧を短周期で再取得する経路で、同じ本文が何百行も
        積み上がってDBを圧迫するのを防ぐ。
-       ------------------ */
+     */
     const latest = this.db
       .query(
         `SELECT id, body FROM raw_payloads WHERE source_id = ?
@@ -50,9 +46,7 @@ export abstract class MiscStore extends ApprovalStore {
   }
 
   /**
-   * ------------------
-   * 生ペイロードのメタデータのみ — 本文が一覧経由で出ることは決してない。
-   * ------------------
+   * 📋 生ペイロードのメタデータのみ — 本文が一覧経由で出ることは決してない。
    */
   listRawPayloads(
     opts: {sourceId?: string; limit?: number; offset?: number} = {},
@@ -78,9 +72,7 @@ export abstract class MiscStore extends ApprovalStore {
   }
 
   /**
-   * ------------------
-   * 本文を含む完全な生ペイロード。内部再処理専用。
-   * ------------------
+   * 💡 本文を含む完全な生ペイロード。内部再処理専用。
    */
   getRawPayload(id: string): (RawPayloadMeta & {body: string}) | null {
     const r = this.db
@@ -219,12 +211,11 @@ export abstract class MiscStore extends ApprovalStore {
     }));
   }
 
-  /* ------------------
-     掃除で代表/プライマリが消えたインシデントを修復する。
+  /* ✅ 掃除で代表/プライマリが消えたインシデントを修復する。
      代表が居ないと残メンバーが重複排除フィルタで一覧から消え続け、
      プライマリが居ないと抑制判定の基準が無くなるためである。
      残メンバーが1件だけならグループ自体を解消する。
-     ------------------ */
+   */
   private repairIncidents(): void {
     const groups = this.db
       .query(
@@ -273,9 +264,7 @@ export abstract class MiscStore extends ApprovalStore {
   }
 
   /**
-   * ------------------
-   * 保持: 古い解決済み/失効イベントと生ペイロードを削除する。
-   * ------------------
+   * 💡 保持: 古い解決済み/失効イベントと生ペイロードを削除する。
    */
   prune(
     eventDays: number,
@@ -315,9 +304,7 @@ export abstract class MiscStore extends ApprovalStore {
         .run(cutoff) as {changes: number};
       events = res.changes;
       if (events > 0) this.repairIncidents();
-      // ------------------
-      // 確定済みダイジェスト項目と判断監査行はイベント保持期間を共有する。
-      // ------------------
+      // 💡 確定済みダイジェスト項目と判断監査行はイベント保持期間を共有する。
       this.db
         .query(
           "DELETE FROM delivery_digest_items WHERE status != 'pending' AND created_at < ?",
@@ -326,9 +313,7 @@ export abstract class MiscStore extends ApprovalStore {
       this.db
         .query('DELETE FROM delivery_decisions WHERE created_at < ?')
         .run(cutoff);
-      // ------------------
-      // 配信時間の実測サンプルもイベント保持期間を共有する。
-      // ------------------
+      // 📡 配信時間の実測サンプルもイベント保持期間を共有する。
       this.db
         .query('DELETE FROM delivery_latency_samples WHERE created_at < ?')
         .run(cutoff);
@@ -337,10 +322,8 @@ export abstract class MiscStore extends ApprovalStore {
           "DELETE FROM approval_requests WHERE status != 'pending' AND created_at < ?",
         )
         .run(cutoff);
-      // -------------------------------------------------------------
-      // 確定済み配信ジョブはイベント保持期間を共有する。保留中ジョブは
+      // 📡 確定済み配信ジョブはイベント保持期間を共有する。保留中ジョブは
       // 決して削除しない（送信試行がまだ残っている）。
-      // -------------------------------------------------------------
       const dq = this.db
         .query(
           "DELETE FROM delivery_queue WHERE status != 'pending' AND COALESCE(sent_at, created_at) < ?",
@@ -358,10 +341,9 @@ export abstract class MiscStore extends ApprovalStore {
       raw = res.changes;
     }
     if (rawPerSource > 0) {
-      /* ------------------
-         ソースごとに最新rawPerSource件だけ残す。日数保持の内側でも
+      /* 🗄️ ソースごとに最新rawPerSource件だけ残す。日数保持の内側でも
          大きな一覧の高頻度取得でDBが膨らむ経路への歯止め。
-         ------------------ */
+       */
       const res = this.db
         .query(
           `DELETE FROM raw_payloads WHERE rowid IN (
@@ -380,10 +362,9 @@ export abstract class MiscStore extends ApprovalStore {
   }
 }
 
-/* ------------------
-   UTF-8バイト上限で切り詰める。末尾の不完全な多バイト列は
+/* 💡 UTF-8バイト上限で切り詰める。末尾の不完全な多バイト列は
    TextDecoder の非致命モードで落とす。
-   ------------------ */
+ */
 function capUtf8Bytes(body: string, maxBytes: number): string {
   const bytes = new TextEncoder().encode(body);
   if (bytes.length <= maxBytes) return body;

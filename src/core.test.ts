@@ -193,9 +193,7 @@ describe('fingerprint / lifecycle', () => {
         'h',
       ),
     ).toBe('unchanged');
-    // ------------------
-    // 値の変更は既にコンテンツハッシュに含まれる。
-    // ------------------
+    // 💡 値の変更は既にコンテンツハッシュに含まれる。
     expect(contentHash(base)).not.toBe(contentHash({...base, magnitude: 6.1}));
   });
   test('review status helpers never guess', () => {
@@ -241,9 +239,7 @@ describe('config', () => {
     expect(() => parseConfig({ATLAS_MAP_TILE_LAYER: 'custom'})).toThrow(
       /ATLAS_MAP_TILE_URL/,
     );
-    // ------------------
-    // 公開面ポリシーの既定値は安全: CORSなし、EEWはsummary。
-    // ------------------
+    // 🌋 公開面ポリシーの既定値は安全: CORSなし、EEWはsummary。
     expect(cfg.corsOrigins).toEqual([]);
     expect(cfg.publicEew).toBe('summary');
     expect(cfg.publicSources).toEqual([]);
@@ -309,10 +305,9 @@ describe('store', () => {
     store.close();
   });
   test('raw payloads dedupe identical bodies and cap per source', () => {
-    /* ------------------
-       同一本文の再取得は行を増やさず、件数上限ではソースごとに
+    /* 📋 同一本文の再取得は行を増やさず、件数上限ではソースごとに
        最新分だけが残ること（大きな一覧の高頻度取得対策）。
-       ------------------ */
+     */
     const store = new Store(':memory:');
     const t0 = new Date('2026-12-12T00:00:00Z');
     const at = (min: number) => new Date(t0.getTime() + min * 60_000);
@@ -332,11 +327,9 @@ describe('store', () => {
     store.close();
   });
   test('unchanged re-poll does not advance updatedAt', () => {
-    // ----------------------------------------------------------
-    // スナップショット種別（river 全観測所など）の無変更再取得で
+    // 📥 スナップショット種別（river 全観測所など）の無変更再取得で
     // updatedAt が進むと、since カーソルと counts 突き合わせが
     // 汚れる。lastSeenAt だけが進むこと。
-    // ----------------------------------------------------------
     const store = new Store(':memory:');
     const t0 = new Date('2026-12-12T00:00:00Z');
     const t1 = new Date('2026-12-12T00:50:00Z');
@@ -348,11 +341,9 @@ describe('store', () => {
     store.close();
   });
   test('warning re-issue with same content is unchanged; real change updates', () => {
-    // --------------------------------------------------------------
-    // 警報は区域系列の現在状態。発表時刻と電文URLだけが進んだ
+    // 🌦️ 警報は区域系列の現在状態。発表時刻と電文URLだけが進んだ
     // 再発表では遷移も updatedAt 進行も起こさず、現象・本文の
     // 実変更で updated、全解除で recovered になること。
-    // --------------------------------------------------------------
     const store = new Store(':memory:');
     const t0 = new Date('2026-12-12T00:00:00Z');
     const t1 = new Date('2026-12-12T02:00:00Z');
@@ -422,10 +413,8 @@ describe('store', () => {
     store.close();
   });
   test('reclassification updates kind on upsert', () => {
-    // --------------------------------------------------------------
-    // 降灰予報はかつてquakeとして保存された。アダプタが分類を修正したら
+    // 🌋 降灰予報はかつてquakeとして保存された。アダプタが分類を修正したら
     // 保存済み種別も追随しなければならない（同一externalId）。
-    // --------------------------------------------------------------
     const store = new Store(':memory:');
     const t0 = new Date('2026-12-12T00:00:00Z');
     store.upsertEvent({...base, kind: 'quake', title: '降灰予報（定時）'}, t0);
@@ -477,11 +466,10 @@ describe('store', () => {
 
 describe('store migrations', () => {
   test('v7 rewrites NUL-separated digest bucket keys', () => {
-    /* ------------------
-       NUL区切りのバケットキーは Node 22 の node:sqlite 読み戻しで
+    /* 🗄️ NUL区切りのバケットキーは Node 22 の node:sqlite 読み戻しで
        切り捨てられるため、再オープン時のマイグレーションで
        '|' 区切りへ書き換わること（初回同期バケット含む）。
-       ------------------ */
+     */
     const dir = mkdtempSync(join(tmpdir(), 'atlas-migration-'));
     const path = join(dir, 'atlas.db');
     try {
@@ -506,9 +494,7 @@ describe('store migrations', () => {
         );
       raw.query(insert).run('d2', 'jma\u0000__initial__', 'jma', 'quake', 1);
       /*
-       * ------------------
-       * v7以降を巻き戻す。v8の表も落として再適用可能にする。
-       * ------------------
+       * 💡 v7以降を巻き戻す。v8の表も落として再適用可能にする。
        */
       raw.exec('DROP TABLE IF EXISTS delivery_latency_samples');
       raw.exec('DELETE FROM schema_migrations WHERE version >= 7');
@@ -631,15 +617,11 @@ describe('store archive search', () => {
 
     expect(store.searchArchive({}).total).toBe(3);
     expect(store.searchArchive({excludeSourceIds: ['dummy']}).total).toBe(2);
-    // ------------------
-    // %と_はリテラル
-    // ------------------
+    // 💡 %と_はリテラル
     expect(store.searchArchive({q: '100%_match'}).total).toBe(2);
     expect(store.searchArchive({q: '100Xmatch'}).total).toBe(0);
     expect(store.searchArchive({q: 'body text'}).total).toBe(1);
-    // ------------------
-    // 地域
-    // ------------------
+    // 💡 地域
     expect(store.searchArchive({q: 'elsewhere'}).total).toBe(1);
     expect(store.searchArchive({kind: 'quake', severity: 'high'}).total).toBe(
       1,
@@ -647,9 +629,7 @@ describe('store archive search', () => {
     expect(
       store.searchArchive({sourceId: 'usgs', status: 'active'}).total,
     ).toBe(2);
-    // ------------------
-    // a1はoccurred_at、a2はlast_seen_atフォールバックによる
-    // ------------------
+    // 💡 a1はoccurred_at、a2はlast_seen_atフォールバックによる
     expect(
       store
         .searchArchive({
@@ -680,17 +660,13 @@ describe('store archive search', () => {
         },
         new Date('2026-12-18T12:58:00Z'),
       );
-      // ------------------
-      // 保存境界で UTC 正規形へ寄せる。
-      // ------------------
+      // 📁 保存境界で UTC 正規形へ寄せる。
       expect(event.occurredAt).toBe('2026-12-18T12:55:00Z');
       expect(event.metadata.sourceUpdatedAt).toBe('2026-12-18T12:57:52Z');
       store.close();
-      // ------------------
-      // 既存行が +09:00 表記のまま保存した既存行を再現する。
+      // 📁 既存行が +09:00 表記のまま保存した既存行を再現する。
       // 文字列比較のままだと21〜23時（JST）の検索から漏れ、
       // 23時以降の検索へ混入していた。
-      // ------------------
       const raw = new SqliteDatabase(dbPath);
       raw
         .query("UPDATE events SET occurred_at = '2026-12-18T21:55:00+09:00'")
@@ -762,9 +738,7 @@ describe('store approvals + raw payloads + decision callback', () => {
     expect(expired.map(a => a.id)).toEqual([a2.id]);
     expect(store.getApproval(a2.id)?.status).toBe('expired');
     expect(store.getApproval(a2.id)?.decidedByRole).toBe('system');
-    // ------------------
-    // 失効した要求の決定は成功ではなく競合（null）である。
-    // ------------------
+    // 💡 失効した要求の決定は成功ではなく競合（null）である。
     expect(
       store.decideApproval(
         a2.id,

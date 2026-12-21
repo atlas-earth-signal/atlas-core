@@ -1,5 +1,4 @@
-/* ------------------
-   永続化層の入口。実装は責務ごとに store/ 配下へ分割されている:
+/* 📡 永続化層の入口。実装は責務ごとに store/ 配下へ分割されている:
    - store/events.ts    イベント保存・検索・失効・インシデント
    - store/delivery.ts  配信キュー・ダイジェスト・判断監査
    - store/approvals.ts 承認キュー
@@ -7,29 +6,23 @@
    - store/rows.ts      行変換とカーソル
    - store/migrations.ts スキーマ履歴
    公開API（Store と各型・カーソル関数）は従来どおりここから出す。
-   ------------------ */
+ */
 import {SqliteDatabase} from './sqlite.ts';
 import {MIGRATIONS} from './store/migrations.ts';
 import type {Row} from './store/rows.ts';
 import {MiscStore} from './store/misc.ts';
 
 /**
- * ------------------
- * アーカイブカーソルの再export。公開APIは store.ts から出す。
- * ------------------
+ * 🔌 アーカイブカーソルの再export。公開APIは store.ts から出す。
  */
 export {decodeArchiveCursor, encodeArchiveCursor} from './store/rows.ts';
 /**
- * ------------------
- * 検索フィルタ型の再export。公開APIは store.ts から出す。
- * ------------------
+ * 🔌 検索フィルタ型の再export。公開APIは store.ts から出す。
  */
 export type {ArchiveFilter, ListEventsFilter} from './store/rows.ts';
 
 /**
- * ------------------
- * 永続化層の入口。開く時点でマイグレーションを適用し、close は冪等。
- * ------------------
+ * 🗄️ 永続化層の入口。開く時点でマイグレーションを適用し、close は冪等。
  */
 export class Store extends MiscStore {
   private closed = false;
@@ -37,10 +30,9 @@ export class Store extends MiscStore {
   constructor(path: string, opts: {incidentDedup?: boolean} = {}) {
     const db = new SqliteDatabase(path, {create: true});
     try {
-      /* ------------------
-         busy_timeout: 別プロセス（再処理スクリプト等）と同時に
+      /* 💡 busy_timeout: 別プロセス（再処理スクリプト等）と同時に
          開いても即座に SQLITE_BUSY で落ちないようにする。
-         ------------------ */
+       */
       db.exec(
         'PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; ' +
           'PRAGMA busy_timeout = 5000;',
@@ -48,17 +40,13 @@ export class Store extends MiscStore {
       migrate(db);
     } catch (err) {
       /*
-       * ------------------
-       * 初期化失敗時は接続を漏らさず閉じてから投げる。
-       * ------------------
+       * 🚨 初期化失敗時は接続を漏らさず閉じてから投げる。
        */
       try {
         db.close();
       } catch {
         /*
-         * ------------------
-         * 二重クローズは無視する。
-         * ------------------
+         * 💡 二重クローズは無視する。
          */
       }
       throw err;
@@ -67,9 +55,7 @@ export class Store extends MiscStore {
   }
 
   /*
-   * ------------------
-   * 冪等。複数回呼んでも例外にしない。
-   * ------------------
+   * 🚨 冪等。複数回呼んでも例外にしない。
    */
   close(): void {
     if (this.closed) return;
@@ -78,11 +64,10 @@ export class Store extends MiscStore {
   }
 }
 
-/* ------------------
-   マイグレーションは BEGIN IMMEDIATE で直列化し、バージョン確認を
+/* 🗄️ マイグレーションは BEGIN IMMEDIATE で直列化し、バージョン確認を
    ロックの内側で行う。2プロセスが同時に新規DBを開いても
    二重適用（列追加の重複等）にならないためである。
-   ------------------ */
+ */
 function migrate(db: SqliteDatabase): void {
   db.exec(
     'CREATE TABLE IF NOT EXISTS schema_migrations ' +
@@ -113,9 +98,7 @@ function migrate(db: SqliteDatabase): void {
       db.exec('ROLLBACK');
     } catch {
       /*
-       * ------------------
-       * 既に終了していれば無視する。
-       * ------------------
+       * 🚀 既に終了していれば無視する。
        */
     }
     throw err;

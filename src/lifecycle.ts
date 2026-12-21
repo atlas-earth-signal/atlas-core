@@ -2,8 +2,7 @@ import {reviewStatusOf} from './types.ts';
 import type {AtlasEvent, EventInput, Lifecycle} from './types.ts';
 
 /**
- * ------------------------------------------------------------------
- * 到着イベントのライフサイクル遷移を判定する。
+ * 📡 到着イベントのライフサイクル遷移を判定する。
  * - 前回記録なし                  -> new
  * - 前回アクティブ、今回解決      -> recovered
  * - 内容が変化                    -> updated
@@ -15,7 +14,6 @@ import type {AtlasEvent, EventInput, Lifecycle} from './types.ts';
  *
  * - それ以外                      -> unchanged（配信なし）
  * 解決済みイベントが再びアクティブになれば新規として扱う。
- * ------------------------------------------------------------------
  */
 export function decideTransition(
   previous:
@@ -38,9 +36,7 @@ export function decideTransition(
 }
 
 /**
- * ------------------
- * 有効期限切れ、または陳腐化上限を超えたアクティブイベントか判定する。
- * ------------------
+ * ✅ 有効期限切れ、または陳腐化上限を超えたアクティブイベントか判定する。
  */
 export function isExpired(
   event: Pick<AtlasEvent, 'status' | 'expiresAt' | 'lastSeenAt'>,
@@ -54,9 +50,7 @@ export function isExpired(
     if (Number.isFinite(expires) && expires <= now.getTime()) return true;
   }
   /*
-   * ------------------
-   * 0以下/NaNの陳腐化上限で全件失効させない。
-   * ------------------
+   * 💡 0以下/NaNの陳腐化上限で全件失効させない。
    */
   if (
     staleAfterSec !== null &&

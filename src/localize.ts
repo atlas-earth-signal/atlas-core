@@ -1,6 +1,5 @@
 /**
- * ------------------------------------------------------------------
- * 外国語ソーステキストの決定的な日本語ローカライズ。
+ * 🧪 外国語ソーステキストの決定的な日本語ローカライズ。
  *
  * ATLASの読者は日本人だが、複数のソース（USGS、EMSC、BMKG、CWA、
  * PTWC等）はイベントタイトル/地名/説明を英語、インドネシア語、
@@ -21,67 +20,51 @@
  * - 辞書はエクスポートされ、全関数が `extraPlaceNames` を受け付けるため、
  *   運用者/テストがモジュールをフォークせず拡張できる。
  *
- * ------------------------------------------------------------------
  */
 
 import {BMKG_REGION_JA, PLACE_NAME_JA} from './localize-places.ts';
 
 /**
- * ------------------
- * 地名辞書の再export。運用者とテストが辞書を拡張・確認できるようにする。
- * ------------------
+ * 🧪 地名辞書の再export。運用者とテストが辞書を拡張・確認できるようにする。
  */
 export {BMKG_REGION_JA, PLACE_NAME_JA};
 
 /**
- * ------------------
- * ローカライズ結果。未訳部分は原文のまま untranslated に残る。
- * ------------------
+ * 💡 ローカライズ結果。未訳部分は原文のまま untranslated に残る。
  */
 export interface LocalizedText {
   text: string;
   /**
-   * ------------------
-   * 辞書/テンプレートに一致せず原文保持されたセグメント。
-   * ------------------
+   * 📋 辞書/テンプレートに一致せず原文保持されたセグメント。
    */
   untranslated: string[];
 }
 
 /**
- * ------------------
- * ローカライズの任意指定。追加辞書は組み込み辞書より優先する。
- * ------------------
+ * 📋 ローカライズの任意指定。追加辞書は組み込み辞書より優先する。
  */
 export interface LocalizeOptions {
   /**
-   * ------------------
-   * 追加地名辞書。キーは小文字化したソース名。
-   * ------------------
+   * 📋 追加地名辞書。キーは小文字化したソース名。
    */
   extraPlaceNames?: Record<string, string>;
 }
 
 /*
- * ------------------
- * 未翻訳語カウンタ
- * ------------------
+ * 💡 未翻訳語カウンタ
  */
 
 const untranslatedCounts = new Map<string, number>();
 
-/* ------------------
-   未翻訳語は外部フィード由来で無制限に増えうるため、保持する
+/* ⚡ 未翻訳語は外部フィード由来で無制限に増えうるため、保持する
    語彙数と1語の長さに上限を設ける（メモリリーク防止）。上限到達後は
    既知の語の集計だけを続ける。
-   ------------------ */
+ */
 const MAX_UNTRANSLATED_TERMS = 1000;
 const MAX_UNTRANSLATED_TERM_LENGTH = 200;
 
 /**
- * ------------------
- * ローカライズ後も原文保持された語を数える（辞書保守用）。
- * ------------------
+ * 📋 ローカライズ後も原文保持された語を数える（辞書保守用）。
  */
 export function recordUntranslatedTerms(terms: readonly string[]): void {
   for (const term of terms) {
@@ -96,10 +79,9 @@ export function recordUntranslatedTerms(terms: readonly string[]): void {
   }
 }
 
-/* ------------------
-   辞書参照は自前のキーだけを見る。"constructor" のような地名で
+/* 🧩 辞書参照は自前のキーだけを見る。"constructor" のような地名で
    Object.prototype のメンバーを訳語として返さないためである。
-   ------------------ */
+ */
 function dictGet(
   dict: Record<string, string>,
   key: string,
@@ -108,9 +90,7 @@ function dictGet(
 }
 
 /**
- * ------------------
- * 未翻訳語のスナップショット。頻度の高い順。
- * ------------------
+ * 💡 未翻訳語のスナップショット。頻度の高い順。
  */
 export function untranslatedTermSnapshot(): {term: string; count: number}[] {
   return [...untranslatedCounts.entries()]
@@ -119,24 +99,18 @@ export function untranslatedTermSnapshot(): {term: string; count: number}[] {
 }
 
 /**
- * ------------------
- * 未翻訳語カウンタを空にする（テストと運用リセット用）。
- * ------------------
+ * 🧪 未翻訳語カウンタを空にする（テストと運用リセット用）。
  */
 export function resetUntranslatedTermCounts(): void {
   untranslatedCounts.clear();
 }
 
 /*
- * ------------------
- * 方位/単位/時刻
- * ------------------
+ * 🕐 方位/単位/時刻
  */
 
 /**
- * ------------------
- * 16方位の略称（USGS/PTWCの地名文字列）。
- * ------------------
+ * 💡 16方位の略称（USGS/PTWCの地名文字列）。
  */
 export const DIRECTION_JA: Readonly<Record<string, string>> = Object.freeze({
   N: '北',
@@ -178,9 +152,7 @@ const DIRECTION_WORD_JA: Record<string, string> = {
 };
 
 /**
- * ------------------
- * BMKGが使うインドネシア語の方位語（しばしば連結される）。
- * ------------------
+ * 💡 BMKGが使うインドネシア語の方位語（しばしば連結される）。
  */
 export const INDONESIAN_DIRECTION_JA: Readonly<Record<string, string>> =
   Object.freeze({
@@ -198,9 +170,7 @@ export const INDONESIAN_DIRECTION_JA: Readonly<Record<string, string>> =
   });
 
 /**
- * ------------------
- * マイル -> kmテキスト。丸めて概算と明示する（変換は非可逆）。
- * ------------------
+ * 🔄 マイル -> kmテキスト。丸めて概算と明示する（変換は非可逆）。
  */
 export function milesToKmText(miles: number): string {
   if (!Number.isFinite(miles) || miles < 0) return '約―km';
@@ -208,10 +178,8 @@ export function milesToKmText(miles: number): string {
 }
 
 /**
- * ------------------------------------------------------------------
- * ISOタイムスタンプに対する "2026-12-12 22:24 JST"。解析不能ならnull。
+ * 🕐 ISOタイムスタンプに対する "2026-12-12 22:24 JST"。解析不能ならnull。
  * JSTに夏時間は無いため、固定+09:00シフトが正確である。
- * ------------------------------------------------------------------
  */
 export function formatJstDateTime(
   iso: string | null | undefined,
@@ -260,10 +228,9 @@ function hasCjk(text: string): boolean {
   return /[぀-ヿ㐀-鿿]/.test(text);
 }
 
-/* ------------------
-   追加辞書のキーは呼び出し側の表記ゆれ（大文字・発音区別符号）を
+/* 🔄 追加辞書のキーは呼び出し側の表記ゆれ（大文字・発音区別符号）を
    吸収して正規化する。同じ辞書オブジェクトの再正規化は避ける。
-   ------------------ */
+ */
 const extraPlaceCache = new WeakMap<
   Record<string, string>,
   Map<string, string>
@@ -309,11 +276,9 @@ const GENERIC_SUFFIX =
 const INDONESIAN_PREFIX = /^(kepulauan|pulau|laut)\s+(.+)$/i;
 
 /**
- * ------------------------------------------------------------------
- * 地名文字列を1つローカライズする（"247 km SSW of Cilacap, Indonesia"、
+ * 💡 地名文字列を1つローカライズする（"247 km SSW of Cilacap, Indonesia"、
  * "SOUTH OF JAVA, INDONESIA"、"Fiji region"等）。2番目以降のカンマ
  * セグメントは括弧付き修飾になる: "Cilacap（インドネシア）"。
- * ------------------------------------------------------------------
  */
 export function localizePlaceName(
   input: string,
@@ -322,10 +287,9 @@ export function localizePlaceName(
   return localizePlaceInner(input, opts, 0);
 }
 
-/* ------------------
-   "near near near ..." のような入れ子入力で再帰が無制限に
+/* 💡 "near near near ..." のような入れ子入力で再帰が無制限に
    深くならないよう、深さに上限を設けて原文保持へ倒す。
-   ------------------ */
+ */
 const MAX_PLACE_DEPTH = 8;
 
 function localizePlaceInner(
@@ -354,9 +318,7 @@ function localizePlaceInner(
 }
 
 /**
- * ------------------
- * 被演算子自体にカンマを含みうるパターン。null=不一致。
- * ------------------
+ * 💡 被演算子自体にカンマを含みうるパターン。null=不一致。
  */
 function localizePlaceWhole(
   text: string,
@@ -422,9 +384,7 @@ function localizePlaceWhole(
     const place = localizePlaceInner(m[1]!, opts, depth + 1);
     return {text: `${place.text}付近`, untranslated: place.untranslated};
   }
-  // ------------------
-  // "Hokkaido, Japan region": 付近は地名全体に掛かる。
-  // ------------------
+  // 💡 "Hokkaido, Japan region": 付近は地名全体に掛かる。
   m = text.match(/^(.+),\s*(.+?)\s+region$/i);
   if (m) {
     const place = localizePlaceInner(m[1]!, opts, depth + 1);
@@ -477,17 +437,13 @@ function localizePlaceSegment(
       untranslated: rest.untranslated,
     };
   }
-  // ------------------
-  // 未知の固有名詞: 原文保持し、辞書保守のため報告する。
-  // ------------------
+  // 📋 未知の固有名詞: 原文保持し、辞書保守のため報告する。
   return {text, untranslated: [text]};
 }
 
 /**
- * ------------------------------------------------------------------
- * 地震タイトルをローカライズする: "M 6.5 - 123km SSW of X, Y" -> "M6.5 X（Y）の南南西123km"。
+ * 🌋 地震タイトルをローカライズする: "M 6.5 - 123km SSW of X, Y" -> "M6.5 X（Y）の南南西123km"。
  * マグニチュードテンプレートの無いタイトルは地名として扱う。
- * ------------------------------------------------------------------
  */
 export function localizeQuakeTitle(
   input: string,
@@ -503,17 +459,13 @@ export function localizeQuakeTitle(
 }
 
 /*
- * ------------------
- * BMKG（インドネシア語）
- * ------------------
+ * 💡 BMKG（インドネシア語）
  */
 
 /**
- * ------------------------------------------------------------------
- * BMKG Wilayah: "92 km TimurLaut TAHUNA-KEP.SANGIHE-SULUT" ->
+ * 💡 BMKG Wilayah: "92 km TimurLaut TAHUNA-KEP.SANGIHE-SULUT" ->
  * "TAHUNA・サンギヘ諸島・北スラウェシの北東92km"。ハイフン各部は
  * 地名/諸島/州の略称。未知の部分は原文保持。
- * ------------------------------------------------------------------
  */
 export function localizeBmkgRegion(
   input: string,
@@ -572,9 +524,7 @@ const BMKG_POTENSI_JA: [RegExp, string][] = [
 ];
 
 /**
- * ------------------
- * BMKG Potensi（津波の可能性）の定型句。
- * ------------------
+ * 🌊 BMKG Potensi（津波の可能性）の定型句。
  */
 export function localizeBmkgPotensi(input: string): LocalizedText {
   const text = input.replace(/\s+/g, ' ').trim();
@@ -585,17 +535,13 @@ export function localizeBmkgPotensi(input: string): LocalizedText {
 }
 
 /*
- * ------------------
- * CWA（繁体字中国語）
- * ------------------
+ * 💡 CWA（繁体字中国語）
  */
 
 /**
- * ------------------------------------------------------------------
- * CWA地名とReportContentに対する句レベルの繁体字中国語 -> 日本語。
+ * 🔄 CWA地名とReportContentに対する句レベルの繁体字中国語 -> 日本語。
  * 日本語と共通の漢字は保持し、既知の句と地名接尾辞中の繁体字専用
  * 文字だけを変換する。
- * ------------------------------------------------------------------
  */
 const CHINESE_PHRASE_JA: [string, string][] = [
   ['芮氏規模', 'マグニチュード'],
@@ -619,9 +565,7 @@ const CHINESE_PHRASE_JA: [string, string][] = [
 ];
 
 /**
- * ------------------
- * CWA繁体字テキストの既知句を日本語へ置換する。未知の漢字は残す。
- * ------------------
+ * 💡 CWA繁体字テキストの既知句を日本語へ置換する。未知の漢字は残す。
  */
 export function localizeChineseText(input: string): LocalizedText {
   let text = input.replace(/\s+/g, ' ').trim();
@@ -634,15 +578,11 @@ export function localizeChineseText(input: string): LocalizedText {
 }
 
 /*
- * ------------------
- * PTWC（英語の津波情報）
- * ------------------
+ * 🌊 PTWC（英語の津波情報）
  */
 
 /**
- * ------------------
- * PTWC/NTWC情報カテゴリ -> 日本語。
- * ------------------
+ * 💡 PTWC/NTWC情報カテゴリ -> 日本語。
  */
 export const TSUNAMI_CATEGORY_JA: Readonly<Record<string, string>> =
   Object.freeze({
@@ -657,11 +597,9 @@ export const TSUNAMI_CATEGORY_JA: Readonly<Record<string, string>> =
   });
 
 /**
- * -----------------------------------------------------------------
- * PTWCフィード/エントリのタイトルをローカライズする。カテゴリ
+ * 💡 PTWCフィード/エントリのタイトルをローカライズする。カテゴリ
  * タイトル（"Tsunami Warning"、"Tsunami Information Statement Number 1"）と
  * 地名タイトル（"45 miles E of Amchitka, Alaska"）の両方を扱う。
- * -----------------------------------------------------------------
  */
 export function localizeTsunamiTitle(
   input: string,
@@ -700,10 +638,8 @@ const TSUNAMI_PHRASE_JA: [RegExp, string][] = [
 ];
 
 /**
- * --------------------------------------------------------------
- * 既知のPTWC注記文をローカライズする。未知の文は原文保持し
+ * 💡 既知のPTWC注記文をローカライズする。未知の文は原文保持し
  * （安全情報は決して落とさない）、報告する。
- * --------------------------------------------------------------
  */
 export function localizeTsunamiText(input: string): LocalizedText {
   let text = input.replace(/\s+/g, ' ').trim();

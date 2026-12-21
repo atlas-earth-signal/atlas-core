@@ -2,8 +2,7 @@ import {reviewStatusOf, severityRank} from './types.ts';
 import type {AtlasEvent, Kind, Severity} from './types.ts';
 
 /**
- * -----------------------------------------------------------------
- * 経路横断のインシデント同一性: 複数経路が報告する同一の物理現象
+ * 🌋 経路横断のインシデント同一性: 複数経路が報告する同一の物理現象
  * （地震/EEW/津波）を複数イベントとして配信・表示してはならない。
  * 照合は意図的に保守的である — 重複が残るのは回復可能だが、別の
  * 地震を統合して消すのは回復不能 — ため、確認可能な全基準が一致し、
@@ -51,7 +50,6 @@ import type {AtlasEvent, Kind, Severity} from './types.ts';
  * 並行して残っていた。電文コード・発表官署が一致し、発表
  * 時刻が3分以内で、地域が矛盾しない場合だけ同一電文とする
  * （地域が電文種別名のままの旧行も矛盾とはみなさない）。
- * -----------------------------------------------------------------
  */
 export const INCIDENT_KINDS: readonly Kind[] = Object.freeze([
   'quake',
@@ -77,9 +75,7 @@ export const INCIDENT_KINDS: readonly Kind[] = Object.freeze([
 ]);
 
 /*
- * ------------------
- * 電文同一性で照合する種別（近似照合の閾値を持たない）。
- * ------------------
+ * 💡 電文同一性で照合する種別（近似照合の閾値を持たない）。
  */
 const TELEGRAM_INCIDENT_KINDS = new Set<Kind>([
   'warning',
@@ -107,9 +103,7 @@ interface IncidentThresholds {
 }
 
 /*
- * ------------------
- * 閾値は凍結する。利用側の変更で照合規則を変えさせない。
- * ------------------
+ * 💡 閾値は凍結する。利用側の変更で照合規則を変えさせない。
  */
 export const INCIDENT_THRESHOLDS: Readonly<
   Record<string, Readonly<IncidentThresholds>>
@@ -120,12 +114,10 @@ export const INCIDENT_THRESHOLDS: Readonly<
 });
 
 /**
- * ----------------------------------------------------------------
- * 経路ごとの表示代表優先度（小さいほど優先）: 国内公式中継が先、
+ * 📡 経路ごとの表示代表優先度（小さいほど優先）: 国内公式中継が先、
  * 次に地域機関、次に世界機関。
  * 配信のプライマリは別（速度のため先着優先）。これは重複排除後の
  * 一覧が表示するメンバーを選ぶだけである。
- * ----------------------------------------------------------------
  */
 const SOURCE_PRIORITY: Record<string, number> = {
   dmdss: 10,
@@ -136,32 +128,24 @@ const SOURCE_PRIORITY: Record<string, number> = {
   cwa: 60,
   usgs: 70,
   emsc: 80,
-  // --------------------------------------------------------------
-  // bmkgは既定で内部専用（再配布条件）のため公開経路より下位に置く:
+  // ⚙️ bmkgは既定で内部専用（再配布条件）のため公開経路より下位に置く:
   // 代表が内部専用のインシデントは公開面から完全に消えてしまうため
   // である。
-  // --------------------------------------------------------------
   bmkg: 90,
   ptwc: 100,
-  // ------------------
-  // GDACSは自動推定のため、震源報告より代表にしない。
-  // ------------------
+  // 🌋 GDACSは自動推定のため、震源報告より代表にしない。
   gdacs: 110,
 };
 
 /**
- * ------------------
- * 表示代表の優先度（小さいほど優先）。未知の経路は最下位の500。
- * ------------------
+ * 🖥️ 表示代表の優先度（小さいほど優先）。未知の経路は最下位の500。
  */
 export function incidentSourcePriority(sourceId: string): number {
   return SOURCE_PRIORITY[sourceId] ?? 500;
 }
 
 /**
- * ------------------
- * インシデント照合に使う報告の最小項目。時刻・座標は欠けてもよい。
- * ------------------
+ * 🗺️ インシデント照合に使う報告の最小項目。時刻・座標は欠けてもよい。
  */
 export interface IncidentCandidate {
   sourceId: string;
@@ -173,27 +157,22 @@ export interface IncidentCandidate {
   occurredAt: string | null;
   metadata: Record<string, unknown>;
   /**
-   * ------------------
-   * 地域（電文同一性照合用。地震系の近似照合では使わない）。
-   * ------------------
+   * 🌋 地域（電文同一性照合用。地震系の近似照合では使わない）。
    */
   region?: string | null;
 }
 
 /**
- * ----------------------------------------------------------------
- * 他経路も持つ上流イベントidを経路が公開している場合の共有id:
+ * 🌋 他経路も持つ上流イベントidを経路が公開している場合の共有id:
  * JMA EEW EventID（wolfxのexternalId、dmdataメタデータの
  * head.eventId）。経路ローカルなidは共有されず、ここに列挙しては
  * ならない。
- * ----------------------------------------------------------------
  */
 export function sharedEventIds(c: IncidentCandidate): string[] {
-  /* ------------------
-     共有idはEEWのJMA EventIDだけである。他種別や他経路の
+  /* 🌋 共有idはEEWのJMA EventIDだけである。他種別や他経路の
      metadata.eventId（経路ローカルなid）を共有idとして扱うと、
      無関係な報告同士を統合してしまうため対象を限定する。
-     ------------------ */
+   */
   if (c.kind !== 'eew') return [];
   const ids: string[] = [];
   if (
@@ -215,9 +194,7 @@ export function sharedEventIds(c: IncidentCandidate): string[] {
 }
 
 /*
- * ------------------
- * 有限かつ地球上の範囲内にある座標だけを照合に使う。
- * ------------------
+ * 🗺️ 有限かつ地球上の範囲内にある座標だけを照合に使う。
  */
 function validCoord(lat: number | null, lon: number | null): boolean {
   return (
@@ -250,17 +227,13 @@ function distanceKm(
 }
 
 /**
- * ------------------
- * matchIncident の判定結果。reason は機械可読な理由コード。
- * ------------------
+ * ✅ matchIncident の判定結果。reason は機械可読な理由コード。
  */
 export interface IncidentMatch {
   matched: boolean;
   reason: string;
   /**
-   * ------------------
-   * ソートキー: 正確なidが先、次に時刻が最も近いもの。小さいほど優先。
-   * ------------------
+   * 🕐 ソートキー: 正確なidが先、次に時刻が最も近いもの。小さいほど優先。
    */
   score: number;
 }
@@ -272,9 +245,7 @@ const NO_MATCH: IncidentMatch = {
 };
 
 /*
- * ------------------
- * 震度点集合（都道府県・地点・震度・区域別）が完全一致するか。
- * ------------------
+ * 🌋 震度点集合（都道府県・地点・震度・区域別）が完全一致するか。
  */
 function sameIntensityPoints(
   a: IncidentCandidate,
@@ -310,9 +281,7 @@ function sameIntensityPoints(
   if (!aPoints || !bPoints || aPoints.size !== bPoints.size) return false;
   for (const key of aPoints) if (!bPoints.has(key)) return false;
   /*
-   * ------------------
-   * 最大震度も一致すること（両方判明している場合）。
-   * ------------------
+   * 🌋 最大震度も一致すること（両方判明している場合）。
    */
   const maxScaleOf = (c: IncidentCandidate): number | null => {
     const v = c.metadata?.maxScale;
@@ -323,11 +292,10 @@ function sameIntensityPoints(
   return aMax === null || bMax === null || aMax === bMax;
 }
 
-/* ------------------
-   地域として保存されてしまった電文種別名（旧行）。地域の
+/* 📁 地域として保存されてしまった電文種別名（旧行）。地域の
    矛盾判定では「地域なし」と同じに扱う。発表官署名が地域に
    入った旧行も同様に扱う（regionOf）。
-   ------------------ */
+ */
 const GENERIC_TELEGRAM_REGIONS = new Set([
   '地震情報',
   '震度速報',
@@ -356,10 +324,8 @@ function telegramAuthorOf(c: IncidentCandidate): string | null {
       ? c.metadata.author.trim()
       : null;
   if (!author) return null;
-  // ------------------
-  // 官署名の表記ゆれ（気象庁本庁など）で同一電文照合が
+  // 🌦️ 官署名の表記ゆれ（気象庁本庁など）で同一電文照合が
   // 外れないよう寄せる。
-  // ------------------
   return author.replace(/（本庁）$/, '').replace(/本庁$/, '');
 }
 
@@ -376,14 +342,12 @@ function telegramRegionOf(c: IncidentCandidate): string | null {
 }
 
 /**
- * ----------------------------------------------------------------
- * 気象・火山・定時電文の同一性照合。電文コード・発表官署・地域が
+ * 🌦️ 気象・火山・定時電文の同一性照合。電文コード・発表官署・地域が
  * 全て一致し、発表時刻が15分以内の場合だけ同一電文とする。
  * Atomフィードの更新時刻と電文のReportDateTimeは同一発表では
  * 一致するが、経路の丸め差を吸収するため窓を持つ。集合型系列の
  * 再発行（数時間後）は窓の外であり、既にグループ化済みの系列は
  * incident割当の継続で重複抑制が効き続ける。
- * ----------------------------------------------------------------
  */
 function matchTelegramIncident(
   a: IncidentCandidate,
@@ -415,10 +379,8 @@ function matchTelegramIncident(
   if (!Number.isFinite(aMs) || !Number.isFinite(bMs)) return NO_MATCH;
   const deltaSec = Math.abs(aMs - bMs) / 1000;
   if (deltaSec > 900) return NO_MATCH;
-  // ------------------
-  // 地域が片方でも不明な場合は、別地域の同種電文を束ねない
+  // 🕐 地域が片方でも不明な場合は、別地域の同種電文を束ねない
   // よう発表時刻の近さ（3分以内）で代替する。
-  // ------------------
   if ((!aRegion || !bRegion) && deltaSec > 180) return NO_MATCH;
   return {
     matched: true,
@@ -428,13 +390,11 @@ function matchTelegramIncident(
 }
 
 /**
- * ----------------------------------------------------------------
- * 地震・EEW・津波の気象庁電文同一性照合。jma-xml と dmdss は
+ * 🌋 地震・EEW・津波の気象庁電文同一性照合。jma-xml と dmdss は
  * 同じ電文を別経路で運ぶため、電文コード・発表官署・発表時刻
  * （3分以内）が一致すれば同一電文である。近似照合と違い
  * 座標・規模は要求しない（見出しだけの報を本報へ合流させる
  * ため）が、地域が両方判明していて食い違う場合は照合しない。
- * ----------------------------------------------------------------
  */
 function matchQuakeTelegramIncident(
   a: IncidentCandidate,
@@ -469,18 +429,14 @@ function matchQuakeTelegramIncident(
 }
 
 /**
- * ------------------
- * 2つの報告が同一現象か判定する。純粋関数。
- * ------------------
+ * ✅ 2つの報告が同一現象か判定する。純粋関数。
  */
 export function matchIncident(
   a: IncidentCandidate,
   b: IncidentCandidate,
 ): IncidentMatch {
   if (!INCIDENT_KINDS.includes(a.kind)) return NO_MATCH;
-  // ------------------
-  // 種別を跨ぐのはGDACS地震警報と地震報の組だけである。
-  // ------------------
+  // 🌋 種別を跨ぐのはGDACS地震警報と地震報の組だけである。
   const crossQuakeAlert =
     (a.kind === 'quake' && b.kind === 'global-alert') ||
     (a.kind === 'global-alert' && b.kind === 'quake');
@@ -490,9 +446,7 @@ export function matchIncident(
     if (alert.metadata?.eventType !== 'EQ') return NO_MATCH;
   }
   if (a.sourceId === b.sourceId) return NO_MATCH;
-  // ------------------
-  // 気象・火山・定時電文は電文同一性で照合する（近似照合しない）。
-  // ------------------
+  // 🌦️ 気象・火山・定時電文は電文同一性で照合する（近似照合しない）。
   if (TELEGRAM_INCIDENT_KINDS.has(a.kind)) {
     return matchTelegramIncident(a, b);
   }
@@ -505,40 +459,33 @@ export function matchIncident(
 
   const bIds = new Set(sharedEventIds(b));
   if (sharedEventIds(a).some(id => bIds.has(id))) {
-    // ---------------------------------------------------------
-    // 同一の上流イベントid: 時刻が大きく離れていない限り一致する
+    // 🕐 同一の上流イベントid: 時刻が大きく離れていない限り一致する
     // （id再利用/解析事故の場合は、同じラベルを付けた別現象である）。
     //
-    // ---------------------------------------------------------
     if (timeDeltaSec !== null && timeDeltaSec > 3600) return NO_MATCH;
     return {matched: true, reason: 'shared-event-id', score: 0};
   }
 
-  // ------------------
-  // 気象庁電文の別経路コピーは電文同一性で照合する。
+  // 🌦️ 気象庁電文の別経路コピーは電文同一性で照合する。
   // 見出しだけの報は発生時刻欄に発表時刻が入っており、
   // 近似照合の時刻窓にも座標条件にも合わないためである。
-  // ------------------
   const telegram = matchQuakeTelegramIncident(a, b);
   if (telegram.matched) return telegram;
 
-  // ------------------
-  // GDACSの発生時刻・震央は自動推定で粗いため、地震報同士
+  // 🌋 GDACSの発生時刻・震央は自動推定で粗いため、地震報同士
   // より広い窓で照合する（代わりに座標と規模を要求する）。
-  // ------------------
   const t = crossQuakeAlert
     ? {timeSec: 900, distanceKm: 300, magnitudeDelta: 1.0}
     : INCIDENT_THRESHOLDS[a.kind]!;
   if (timeDeltaSec === null || timeDeltaSec > t.timeSec) return NO_MATCH;
-  /* ------------------
-     震度速報段階（VXSE51 / p2p ScalePrompt）は震源座標も
+  /* 🌋 震度速報段階（VXSE51 / p2p ScalePrompt）は震源座標も
      マグニチュードも持たないため、座標必須の近似照合では同一
      地震と判定できず、経路ごとに別投稿になっていた
      （2026-12-14実測: dmdss分とp2p分が順序逆転で2投稿）。
      両経路とも同じJMA電文の再配信で震度点集合が完全一致する
      場合に限り、発生時刻の近さ（上限内）と最大震度の一致を
      条件に同一現象とする。点集合が少しでも違えば照合しない。
-     ------------------ */
+   */
   if (!crossQuakeAlert && a.kind === 'quake' && sameIntensityPoints(a, b)) {
     return {
       matched: true,
@@ -546,10 +493,9 @@ export function matchIncident(
       score: 1 + timeDeltaSec,
     };
   }
-  /* ------------------
-     座標なし/NaN/範囲外: 決して推測しない。NaNは比較が全て
+  /* 🗺️ 座標なし/NaN/範囲外: 決して推測しない。NaNは比較が全て
      false になるため、明示的に弾かないと素通りで一致してしまう。
-     ------------------ */
+   */
   if (
     !validCoord(a.latitude, a.longitude) ||
     !validCoord(b.latitude, b.longitude)
@@ -562,9 +508,7 @@ export function matchIncident(
     if (dist > t.distanceKm) return NO_MATCH;
     if (Math.abs(a.magnitude - b.magnitude) > t.magnitudeDelta) return NO_MATCH;
   } else {
-    // ------------------
-    // 片方のマグニチュード不明: 時刻/場所のはるかに厳しい一致を要求する。
-    // ------------------
+    // 🕐 片方のマグニチュード不明: 時刻/場所のはるかに厳しい一致を要求する。
     if (timeDeltaSec > t.timeSec / 2 || dist > t.distanceKm / 2)
       return NO_MATCH;
   }
@@ -576,13 +520,11 @@ export function matchIncident(
 }
 
 /**
- * ------------------------------------------------------------------
- * 非プライマリメンバーの遷移が、インシデント重複排除にもかかわらず
+ * 🌋 非プライマリメンバーの遷移が、インシデント重複排除にもかかわらず
  * 配信するほど実質的か: プライマリを超えて深刻度を上げる、値を
  * 確定させる（プライマリが速報/不明な所で精査/最終）、または
  * プライマリが閉じていないEEWを閉じる（最終/取消）場合。通常の
  * 重複続報は抑制されたままである。
- * ------------------------------------------------------------------
  */
 export function isMaterialIncidentUpdate(
   member: Pick<AtlasEvent, 'kind' | 'severity' | 'metadata'>,
@@ -603,9 +545,7 @@ export function isMaterialIncidentUpdate(
   ) {
     return true;
   }
-  // ------------------
-  // 震度点・最大震度・津波区分を新たに持つ続報は実質的更新。
-  // ------------------
+  // 🌋 震度点・最大震度・津波区分を新たに持つ続報は実質的更新。
   const hasPoints = (m: Record<string, unknown>) =>
     Array.isArray(m.intensityPoints) && m.intensityPoints.length > 0;
   if (

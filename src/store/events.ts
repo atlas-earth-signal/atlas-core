@@ -1,7 +1,6 @@
-/* ------------------
-   イベントの保存・検索・失効とインシデントグループ化。
+/* 📁 イベントの保存・検索・失効とインシデントグループ化。
    Store の基底クラス群の一部であり、単体では使わない。
-   ------------------ */
+ */
 import {randomUUID} from 'node:crypto';
 import {contentHash, fingerprint} from '../fingerprint.ts';
 import {decideTransition, isExpired} from '../lifecycle.ts';
@@ -19,14 +18,13 @@ import type {ListEventsFilter, Row} from './rows.ts';
 import {clampLimit, clampOffset, placeholders} from './base.ts';
 import {ArchiveStore} from './archive.ts';
 
-/* ------------------
-   アダプタ入力の無害化。型は静的に保証されるが、外部フィード由来の
+/* ⚠️ アダプタ入力の無害化。型は静的に保証されるが、外部フィード由来の
    値がキャストで紛れ込む経路があるため、保存前に実値で検証する:
    - sourceId/title/kind の破損はプログラミングエラーとして投げる
    - 非有限の数値・範囲外座標・解析不能な日時は null へ倒す
      （NaN を保存すると比較・並び順・カーソルが静かに壊れる）
    - metadata はJSON化可能なプレーンオブジェクトだけ受け付ける
-   ------------------ */
+ */
 function sanitizeEventInput(input: EventInput): EventInput {
   if (!input || typeof input.sourceId !== 'string' || !input.sourceId.trim()) {
     throw new TypeError(
@@ -52,13 +50,11 @@ function sanitizeEventInput(input: EventInput): EventInput {
     longitude !== null &&
     Math.abs(latitude) <= 90 &&
     Math.abs(longitude) <= 180;
-  // ------------------
-  // 時刻は UTC の正規形へ寄せて保存する。+09:00 表記のまま
+  // 🌋 時刻は UTC の正規形へ寄せて保存する。+09:00 表記のまま
   // Z 表記の行と混在すると、アーカイブ検索・並び順の文字列
   // 比較が実時刻と食い違う（P2P震度速報が日時検索から
   // 漏れた実測）。アダプタ側でも正規化するが、保存境界でも
   // 保証する。
-  // ------------------
   const date = (v: string | null | undefined): string | null =>
     typeof v === 'string' && Number.isFinite(Date.parse(v))
       ? new Date(Date.parse(v)).toISOString().replace(/\.000Z$/, 'Z')
@@ -70,9 +66,7 @@ function sanitizeEventInput(input: EventInput): EventInput {
     );
   }
   /*
-   * ------------------
-   * 循環参照/BigIntはここで落とし、保存途中で失敗させない。
-   * ------------------
+   * 🚨 循環参照/BigIntはここで落とし、保存途中で失敗させない。
    */
   JSON.stringify(metadata);
   const sourceUpdatedAt = date(
@@ -83,9 +77,7 @@ function sanitizeEventInput(input: EventInput): EventInput {
   return {
     ...input,
     severity: isSeverity(input.severity) ? input.severity : undefined,
-    // ------------------
-    // 取消EEWは終端であり、アクティブな警報として残さない。
-    // ------------------
+    // 🌋 取消EEWは終端であり、アクティブな警報として残さない。
     state:
       input.state === 'resolved' ||
       (input.kind === 'eew' && metadata.isCancel === true)
@@ -108,10 +100,9 @@ function sanitizeEventInput(input: EventInput): EventInput {
   };
 }
 
-/* ------------------
-   メタデータの安定比較用正規化。キー順の違いだけで updated_at が
+/* 🔄 メタデータの安定比較用正規化。キー順の違いだけで updated_at が
    進まないよう、再帰的にキーを並べ替えて文字列化する。
-   ------------------ */
+ */
 function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) {
     return `[${value.map(canonicalJson).join(',')}]`;
@@ -128,15 +119,13 @@ function canonicalJson(value: unknown): string {
 }
 
 /**
- * ------------------------------------------------------------------
- * 系列行（同一fingerprint）の更新で、続報が持たない項目を前報から
+ * 🌋 系列行（同一fingerprint）の更新で、続報が持たない項目を前報から
  * 引き継ぐ。EEW・地震情報は段階ごとに持つ項目が違う（震度速報は
  * 震度点だけ、震源情報は震源だけ、VXSE44は長周期階級を持たない
  * 等）ため、素朴に上書きすると表示が後退する。欠落（null・空配列）
  * は「不明になった」ではなく「この電文に無い」と解釈し、判明済み
  * の値を残す。逆に古い報・古い段階が遅れて届いた場合は系列を
  * 逆行させず、前報の内容をそのまま保つ。
- * ------------------------------------------------------------------
  */
 function carryOverSeriesFields(
   input: EventInput,
@@ -152,9 +141,7 @@ function carryOverSeriesFields(
       ? (m[key] as number)
       : null;
   /*
-   * ------------------
-   * 古い報・最終報後の非最終報・古い段階は逆行させない。
-   * ------------------
+   * 💡 古い報・最終報後の非最終報・古い段階は逆行させない。
    */
   let stale = false;
   if (input.kind === 'eew') {
@@ -186,11 +173,10 @@ function carryOverSeriesFields(
     if (prevRank > 0 && rank > 0 && rank < prevRank) stale = true;
   }
   if (stale) {
-    /* ------------------
-       内容だけでなく状態・期限・深刻度も前報を保つ。古い報の
+    /* 📡 内容だけでなく状態・期限・深刻度も前報を保つ。古い報の
        state（active）で解決済み系列を再活性化し、新規として
        再配信してはならない。
-       ------------------ */
+     */
     return {
       stale: true,
       input: {
@@ -210,11 +196,10 @@ function carryOverSeriesFields(
       },
     };
   }
-  /* ------------------
-     引き継ぐのは系列の判明済み項目だけに限る。それ以外の
+  /* 💡 引き継ぐのは系列の判明済み項目だけに限る。それ以外の
      メタデータは続報の値で素直に置き換える（古い電文URL等を
      残さない）。
-     ------------------ */
+   */
   const carryKeys = [
     'maxScale',
     'maxIntensity',
@@ -256,13 +241,11 @@ function carryOverSeriesFields(
 
 export abstract class EventStore extends ArchiveStore {
   /**
-   * ---------------------------------------------------------------
-   * イベントを挿入または更新し、保存済みイベント、その遷移、
+   * 📡 イベントを挿入または更新し、保存済みイベント、その遷移、
    * インシデントグループ化情報を返す。incident.duplicateOfは、この遷移が
    * 配信済みインシデントの非実質的な重複で配信/表示を抑制すべき場合に
    * プライマリメンバーのイベントid、それ以外はnullである。
    *
-   * ---------------------------------------------------------------
    */
   upsertEvent(
     input: EventInput,
@@ -303,18 +286,15 @@ export abstract class EventStore extends ArchiveStore {
     const prev = existing ? toEvent(existing) : null;
     const carried = carryOverSeriesFields(rawInput, prev);
     const input = carried.input;
-    /* ------------------
-       古い報は内容ハッシュも前報に固定し、遷移なしとする
+    /* 💡 古い報は内容ハッシュも前報に固定し、遷移なしとする
        （severity/stateの表現差で更新扱いにしない）。
-       ------------------ */
+     */
     const hash = carried.stale && prev ? prev.contentHash : contentHash(input);
     const transition =
       carried.stale && prev ? 'unchanged' : decideTransition(prev, input, hash);
     const severity = inferSeverity(input);
     /*
-     * ------------------
-     * 古い報では保存状態（expired含む）をそのまま保つ。
-     * ------------------
+     * 📁 古い報では保存状態（expired含む）をそのまま保つ。
      */
     const status =
       carried.stale && prev
@@ -355,13 +335,12 @@ export abstract class EventStore extends ArchiveStore {
           nowIso,
         );
     } else {
-      /* ------------------
-         停電は市区町村別差分（新たに／継続／増加／復旧）の判定材料と
+      /* 🕐 停電は市区町村別差分（新たに／継続／増加／復旧）の判定材料と
          して、前回の戸数と状態をメタデータへ保持する。戸数・状態が
          変わった時だけ前回値を差し替え、変化のない再ポーリングでは
          直近の差分をそのまま持ち越す。previous*自体は内容変更では
          ないため、下のstableMetadataから除く。
-         ------------------ */
+       */
       let effectiveInput = input;
       if (input.kind === 'power-outage' && !carried.stale) {
         const prevMeta = prev.metadata ?? {};
@@ -389,14 +368,13 @@ export abstract class EventStore extends ArchiveStore {
           },
         };
       }
-      /* ------------------
-         updated_atは、コンテンツハッシュがカバーしないメタデータのみの
+      /* 🕐 updated_atは、コンテンツハッシュがカバーしないメタデータのみの
          変更（複数種別でスナップショット値がメタデータに入る）を含む、
          あらゆる可視変更で進む。変化のない再ポーリングは
          last_seen_atだけを進める。電文URL・発表時刻・取得フィード名は
          再発表のたびに変わる揮発値で、内容変更ではないため除く
          （値は保存側で最新へ更新するが updated_at は進めない）。
-         ------------------ */
+       */
       const metadataJson = JSON.stringify(effectiveInput.metadata ?? {});
       const stableMetadata = (meta: Record<string, unknown>): string => {
         const {
@@ -467,14 +445,12 @@ export abstract class EventStore extends ArchiveStore {
     return {event, transition, incident};
   }
   /**
-   * -------------------------------------------------------------
-   * 地震/EEW/津波の報告を、他経路からの同一現象の先行報告と
+   * 🌋 地震/EEW/津波の報告を、他経路からの同一現象の先行報告と
    * グループ化する（保守的な照合規則はincident.ts参照）。先着が配信の
    * プライマリに留まり、表示代表は経路優先度に従う。既存インシデント
    * 同士は決して統合しない: 2つのインシデントに一致する報告は
    * 最良の一致先にだけ参加する。
    *
-   * -------------------------------------------------------------
    */
   private assignIncident(
     event: AtlasEvent,
@@ -496,10 +472,9 @@ export abstract class EventStore extends ArchiveStore {
       reason: string | null;
     } => {
       const primary = members.find(m => m.incidentPrimary) ?? members[0]!;
-      /* ------------------
-         プライマリが既に閉じている場合、その続報は来ないため
+      /* 💡 プライマリが既に閉じている場合、その続報は来ないため
          アクティブな重複メンバーの更新を抑制しない。
-         ------------------ */
+       */
       const suppressed =
         event.id !== primary.id &&
         transition !== 'unchanged' &&
@@ -512,15 +487,14 @@ export abstract class EventStore extends ArchiveStore {
       };
     };
 
-    /* ------------------
-       インシデント形成前に届いて孤立した行の後追い採用。先着行が
+    /* 💡 インシデント形成前に届いて孤立した行の後追い採用。先着行が
        単独では照合相手を持たずincident未割当のまま残り、後続の
        他経路報告が別の行を起点にインシデントを作ると、先着行だけ
        が別系列として残り続けた（2026-12-14実測: 最初のVXSE44）。
        メンバーのいずれかと照合基準で一致する孤立行は、同じ
        インシデントへ非プライマリとして取り込む。既存インシデント
        同士の統合はしない。
-       ------------------ */
+     */
     const adoptOrphans = (incidentId: string, members: AtlasEvent[]): void => {
       const sinceOrphan = new Date(now.getTime() - 7 * 86400_000).toISOString();
       const orphanKinds =
@@ -550,12 +524,11 @@ export abstract class EventStore extends ArchiveStore {
       }
     };
 
-    /* ------------------
-       表示代表を現在のメンバー状態で選び直す。代表が解決した後に
+    /* 📡 表示代表を現在のメンバー状態で選び直す。代表が解決した後に
        アクティブな他メンバーが重複排除フィルタの下に隠れて一覧
        から消えるのを防ぎ、後追い採用した高優先経路も代表にできる。
        プライマリ（配信基準）は変えない。
-       ------------------ */
+     */
     const refreshRepresentative = (incidentId: string): AtlasEvent[] => {
       const members = membersOf(incidentId);
       if (!members.length) return members;
@@ -595,24 +568,19 @@ export abstract class EventStore extends ArchiveStore {
     if (event.status !== 'active') {
       return {id: null, duplicateOf: null, reason: null};
     }
-    // ------------------------------------------------------------
-    // 候補: 同一種別、他経路、最近観測されたもの。実際の絞り込みは
+    // 🕐 候補: 同一種別、他経路、最近観測されたもの。実際の絞り込みは
     // 照合基準（時刻/距離/マグニチュード）が行う。
-    // ------------------------------------------------------------
     const since = new Date(now.getTime() - 7 * 86400_000).toISOString();
-    /* ------------------
-       候補上限（200件）で本命が押し出されないよう、共有id照合に
+    /* 🌋 候補上限（200件）で本命が押し出されないよう、共有id照合に
        影響しない範囲でマグニチュード帯でもSQL側で絞る。
        共有id一致はマグニチュード差を問わないため、EEWでは絞らない。
-       ------------------ */
+     */
     const magnitudeFilter =
       event.kind !== 'eew' && event.magnitude !== null
         ? ' AND (magnitude IS NULL OR ABS(magnitude - ?) <= 1.0)'
         : '';
-    // ------------------
-    // GDACSの地震警報（global-alert）と地震報は種別を跨いで
+    // 🌋 GDACSの地震警報（global-alert）と地震報は種別を跨いで
     // 候補にする。同一現象かどうかは matchIncident が決める。
-    // ------------------
     const candidateKinds =
       event.kind === 'quake' || event.kind === 'global-alert'
         ? ['quake', 'global-alert']
@@ -649,10 +617,9 @@ export abstract class EventStore extends ArchiveStore {
       : [best.candidate];
     const primary = existing.find(m => m.incidentPrimary) ?? best.candidate;
     const all = [...existing.filter(m => m.id !== event.id), event];
-    /* ------------------
-       表示代表はアクティブなメンバーを優先する。解決済み代表の
+    /* 📋 表示代表はアクティブなメンバーを優先する。解決済み代表の
        下にアクティブな重複が隠れて一覧から消えるのを防ぐ。
-       ------------------ */
+     */
     const representative = [...all].sort(
       (a, b) =>
         Number(b.status === 'active') - Number(a.status === 'active') ||
@@ -675,9 +642,7 @@ export abstract class EventStore extends ArchiveStore {
     }
     adoptOrphans(incidentId, all);
     /*
-     * ------------------
-     * 採用した孤立行を含めて代表を選び直す。
-     * ------------------
+     * 💡 採用した孤立行を含めて代表を選び直す。
      */
     refreshRepresentative(incidentId);
     const grouped = {...event, incidentId};
@@ -727,18 +692,15 @@ export abstract class EventStore extends ArchiveStore {
     return this.withSources(rows.map(toEvent));
   }
 
-  /* ------------------
-     種別のアクティブな全イベント。集約カードの状態判定（停電の
+  /* 🖼️ 種別のアクティブな全イベント。集約カードの状態判定（停電の
      電力会社×都道府県など）で、件数上限によるメンバー欠落から
      誤って復旧判定しないために使う。履歴全件（解決済み・失効）を
      読むと保持期間に比例して重くなり、古い行の戸数等も混ざるため、
      現在集合であるアクティブ行だけに限る。系列の出典展開
      （withSources）は集約判定に不要なため行わない。
-     ------------------ */
+   */
   /**
-   * ------------------
-   * 指定種別のアクティブな全イベント。
-   * ------------------
+   * 💡 指定種別のアクティブな全イベント。
    */
   getActiveEventsByKind(kind: string): AtlasEvent[] {
     const rows = this.db
@@ -758,14 +720,11 @@ export abstract class EventStore extends ArchiveStore {
       : event;
   }
 
-  /* ------------------
-     系列（incident）の全メンバーを返す。互換DTOのidは系列idのため、
+  /* 🌋 系列（incident）の全メンバーを返す。互換DTOのidは系列idのため、
      画像取得口が代表報（震度点を持つ報など）を選ぶのに使う。
-     ------------------ */
+   */
   /**
-   * ------------------
-   * 系列IDに属する全イベント。無い場合は空配列。
-   * ------------------
+   * 💡 系列IDに属する全イベント。無い場合は空配列。
    */
   getIncidentEvents(incidentId: string): AtlasEvent[] {
     const rows = this.db
@@ -782,29 +741,25 @@ export abstract class EventStore extends ArchiveStore {
   }
 
   /**
-   * ------------------
-   * expiresAt/陳腐化によりアクティブイベントを失効と印付ける。それらを返す。
-   * ------------------
+   * 💡 expiresAt/陳腐化によりアクティブイベントを失効と印付ける。それらを返す。
    */
   expireEvents(
     now = new Date(),
     staleAfterSec: number | null = null,
   ): AtlasEvent[] {
-    /* ------------------
-       候補はSQL側で絞る（全アクティブ行の読み込み回避）。
+    /* 📁 候補はSQL側で絞る（全アクティブ行の読み込み回避）。
        expires_at が過去のものと、陳腐化上限を超えたものだけが対象。
-       ------------------ */
+     */
     const staleCutoff =
       staleAfterSec !== null &&
       Number.isFinite(staleAfterSec) &&
       staleAfterSec > 0
         ? new Date(now.getTime() - staleAfterSec * 1000).toISOString()
         : null;
-    /* ------------------
-       expires_at は +09:00 等のオフセット付きで保存されうるため、
+    /* 🕐 expires_at は +09:00 等のオフセット付きで保存されうるため、
        文字列比較は48時間先までを候補とする緩い上限に留め、
        正確な判定は isExpired（Date.parse）で行う。
-       ------------------ */
+     */
     const expiresBound = new Date(now.getTime() + 48 * 3600_000).toISOString();
     const rows = this.db
       .query(
@@ -832,8 +787,7 @@ export abstract class EventStore extends ArchiveStore {
   }
 
   /**
-   * ---------------------------------------------------------------
-   * アクティブ集合の閉鎖: 正常に読み取れた一覧に無い、1ソースの
+   * 🕐 アクティブ集合の閉鎖: 正常に読み取れた一覧に無い、1ソースの
    * アクティブイベントを閉じる。閉じるのはカバーされたスコープ内の
    * イベントのみ: `scopes` はアダプタが今回のポーリングで実際に読んだ
    * スコープキーの一覧（イベントは自身のキーをmetadata.scopeKeyに持つ）。
@@ -846,7 +800,6 @@ export abstract class EventStore extends ArchiveStore {
    * lastSeenAtは変更しない（イベントを最後に実際に見た時刻である）。
    * 閉鎖はmetadata.closureに記録される。
    * 閉じたイベントを新しいステータスとともに返す。
-   * ---------------------------------------------------------------
    */
   closeMissingActiveSetEvents(opts: {
     sourceId: string;
@@ -874,11 +827,10 @@ export abstract class EventStore extends ArchiveStore {
     if (opts.truncated || !opts.kinds.length) return [];
     if (!opts.complete && !opts.scopes?.length) return [];
     const now = opts.now ?? new Date();
-    /* -------------------------------------------------------------
-       スコープ指定時は対象スコープの行だけを読む。river 全観測所
+    /* 🕐 スコープ指定時は対象スコープの行だけを読む。river 全観測所
        のような大きな active set を毎ポーリング全件走査しない。
        scopeKey の無い行は complete の場合のみ対象になる。
-       ------------------------------------------------------------- */
+     */
     const scopes = opts.scopes?.slice(0, 500);
     const kinds = opts.kinds.slice(0, 64);
     const scopeFilter = scopes?.length
@@ -914,10 +866,9 @@ export abstract class EventStore extends ArchiveStore {
       if (scopeKey === null && !opts.complete) continue;
       const metadata = {
         ...event.metadata,
-        /* ------------------
-           停電の復旧差分: 閉鎖直前の戸数と状態を前回値として残す。
+        /* 💡 停電の復旧差分: 閉鎖直前の戸数と状態を前回値として残す。
            現在戸数はメタデータに残るが、DTO側は復旧として0戸で出す。
-           ------------------ */
+         */
         ...(event.kind === 'power-outage'
           ? {
               previousHouseholds:
@@ -952,14 +903,12 @@ export abstract class EventStore extends ArchiveStore {
   }
 
   /**
-   * ----------------------------------------------------------------
-   * 電文ストリーム種別（jma-xml警報等）の陳腐化失効セーフティネット:
+   * 🌦️ 電文ストリーム種別（jma-xml警報等）の陳腐化失効セーフティネット:
    * `staleAfterSec` の間再発行も更新もされていないアクティブイベントは
    * 失効させる。決して解決にはしない — ローリングフィードからの不在は
    * 解除ではないため、これは置き換えられた電文が「アクティブ」として
    * 残る期間を制限するだけである。規則はingestカタログの
    * ソース+種別ごとである。
-   * ----------------------------------------------------------------
    */
   expireStaleEvents(
     rules: readonly {

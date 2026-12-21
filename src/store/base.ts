@@ -1,8 +1,7 @@
-/* ------------------
-   Store の基底。DB接続と、イベント系・配信系で共有する
+/* 📡 Store の基底。DB接続と、イベント系・配信系で共有する
    インシデントメンバー集約を持つ。責務ごとのサブクラスが
    これを継承して Store（store.ts）へ合成される。
-   ------------------ */
+ */
 import type {SqliteDatabase} from '../sqlite.ts';
 import {incidentSourcePriority} from '../incident.ts';
 import type {AtlasEvent, DeliveryDecision, IncidentSource} from '../types.ts';
@@ -10,9 +9,7 @@ import {toEvent} from './rows.ts';
 import type {Row} from './rows.ts';
 
 /*
- * ------------------
- * limit の正規化。NaN/負数で無制限取得に化けさせない。
- * ------------------
+ * 🔄 limit の正規化。NaN/負数で無制限取得に化けさせない。
  */
 export function clampLimit(
   value: number | undefined,
@@ -27,19 +24,16 @@ export function clampLimit(
 }
 
 /**
- * ------------------
- * 一覧取得の offset を正規化する。NaN・負数は0として扱う。
- * ------------------
+ * 🔄 一覧取得の offset を正規化する。NaN・負数は0として扱う。
  */
 export function clampOffset(value: number | undefined): number {
   const n = Math.trunc(value ?? 0);
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-/* ------------------
-   IN句のプレースホルダ列。要素数が多すぎるとSQLiteの変数上限に
+/* 🗄️ IN句のプレースホルダ列。要素数が多すぎるとSQLiteの変数上限に
    当たるため、呼び出し側で件数を制限すること。
-   ------------------ */
+ */
 export function placeholders(count: number): string {
   return Array.from({length: count}, () => '?').join(',');
 }
@@ -49,11 +43,9 @@ export abstract class StoreBase {
   protected incidentDedup: boolean;
 
   /**
-   * --------------------------------------------------------------
-   * 記録された全配信判断に対して呼ばれる任意のシンク
+   * 📡 記録された全配信判断に対して呼ばれる任意のシンク
    * （サーバーはこれを公開安全なペイロードでSSEハブへ接続する）。
    * シンク内の例外が配信記録を壊すことは決してない。
-   * --------------------------------------------------------------
    */
   onDecision: ((decision: DeliveryDecision) => void) | null = null;
 
@@ -62,29 +54,24 @@ export abstract class StoreBase {
     this.incidentDedup = incidentDedup;
   }
 
-  /* ------------------
-     複数行更新を原子的に行う。途中で落ちても中途半端な
+  /* 💡 複数行更新を原子的に行う。途中で落ちても中途半端な
      インシデントフラグや承認状態を残さないためである。
-     ------------------ */
+   */
   protected transaction<T>(fn: () => T): T {
     return this.db.transaction(fn)();
   }
 
   /**
-   * ------------------
-   * 配信側の複数行更新（ジョブ生成＋ダイジェスト消化）を
+   * 📡 配信側の複数行更新（ジョブ生成＋ダイジェスト消化）を
    * 原子的に行うための公開入口。途中で落ちても二重送信に
    * ならないよう、まとめてロールバックする。
-   * ------------------
    */
   runInTransaction<T>(fn: () => T): T {
     return this.transaction(fn);
   }
 
   /**
-   * ------------------
-   * インシデントのメンバー経路。プライマリが先、次に優先度順。
-   * ------------------
+   * 💡 インシデントのメンバー経路。プライマリが先、次に優先度順。
    */
   incidentSources(incidentId: string): IncidentSource[] {
     const rows = this.db
@@ -96,9 +83,7 @@ export abstract class StoreBase {
   }
 
   /**
-   * ------------------
-   * インシデントメンバーのsources[]を埋める（一括、1クエリ）。
-   * ------------------
+   * 💡 インシデントメンバーのsources[]を埋める（一括、1クエリ）。
    */
   protected withSources(events: AtlasEvent[]): AtlasEvent[] {
     const ids = [
@@ -108,9 +93,7 @@ export abstract class StoreBase {
     ];
     if (!ids.length) return events;
     /*
-     * ------------------
-     * SQLiteの変数上限を避けるため500件ずつ取得する。
-     * ------------------
+     * 🗄️ SQLiteの変数上限を避けるため500件ずつ取得する。
      */
     const rows: Row[] = [];
     for (let i = 0; i < ids.length; i += 500) {

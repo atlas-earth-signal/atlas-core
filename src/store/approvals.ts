@@ -1,6 +1,4 @@
-/* ------------------
-   承認キュー。決定と監査判断の記録は同一トランザクションで行う。
-   ------------------ */
+/* 💡 承認キュー。決定と監査判断の記録は同一トランザクションで行う。 */
 import {randomUUID} from 'node:crypto';
 import type {
   ApprovalRequest,
@@ -16,11 +14,9 @@ import {clampLimit, clampOffset} from './base.ts';
 
 export abstract class ApprovalStore extends DeliveryStore {
   /**
-   * ------------------------------------------------------------------
-   * 遷移を承認待ちにする。同一イベント+遷移の保留中要求があれば、
+   * 🕐 遷移を承認待ちにする。同一イベント+遷移の保留中要求があれば、
    * 重複を積まず最新のスナップショットで更新する（元の失効時刻は
    * 保持される）。
-   * ------------------------------------------------------------------
    */
   createApprovalRequest(
     input: {
@@ -32,9 +28,7 @@ export abstract class ApprovalStore extends DeliveryStore {
     now = new Date(),
   ): ApprovalRequest {
     /*
-     * ------------------
-     * 検索→挿入を直列化し、保留中要求の重複を作らない。
-     * ------------------
+     * 💡 検索→挿入を直列化し、保留中要求の重複を作らない。
      */
     return this.transaction(() => this.createApprovalInner(input, now));
   }
@@ -128,11 +122,9 @@ export abstract class ApprovalStore extends DeliveryStore {
   }
 
   /**
-   * ------------------------------------------------------------------
-   * 保留中・未失効の要求を原子的に承認/却下する。要求が無い、決定済み、
+   * 💡 保留中・未失効の要求を原子的に承認/却下する。要求が無い、決定済み、
    * またはTTL経過の場合はnullを返す（呼び出し側はgetApprovalで区別する）。
    * 監査判断を記録する。
-   * ------------------------------------------------------------------
    */
   decideApproval(
     id: string,
@@ -142,9 +134,7 @@ export abstract class ApprovalStore extends DeliveryStore {
     now = new Date(),
   ): ApprovalRequest | null {
     /*
-     * ------------------
-     * 決定と監査記録を原子的に行う。
-     * ------------------
+     * 💡 決定と監査記録を原子的に行う。
      */
     return this.transaction(() =>
       this.decideApprovalInner(id, status, role, note, now),
@@ -191,9 +181,7 @@ export abstract class ApprovalStore extends DeliveryStore {
   }
 
   /**
-   * ------------------
-   * TTLを過ぎた保留中要求を失効させる（自動却下相当）。
-   * ------------------
+   * 💡 TTLを過ぎた保留中要求を失効させる（自動却下相当）。
    */
   expireApprovals(now = new Date()): ApprovalRequest[] {
     return this.transaction(() => this.expireApprovalsInner(now));

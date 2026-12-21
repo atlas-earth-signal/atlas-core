@@ -1,7 +1,6 @@
-/* ------------------
-   監査で見つけた不具合の回帰テスト。各テストは修正前の挙動では
+/* 🧪 監査で見つけた不具合の回帰テスト。各テストは修正前の挙動では
    失敗し、修正後に通ることを意図している。
-   ------------------ */
+ */
 import {describe, test} from 'node:test';
 
 import {expect} from 'expect';
@@ -64,9 +63,7 @@ describe('config / types validation', () => {
   test('loopback variants do not require the admin token', () => {
     expect(parseConfig({ATLAS_HOST: 'LOCALHOST'}).host).toBe('LOCALHOST');
     expect(parseConfig({ATLAS_HOST: '127.0.0.2'}).host).toBe('127.0.0.2');
-    // ------------------
-    // check-public の私的IPパターンに一致しないよう組み立てる。
-    // ------------------
+    // 💡 check-public の私的IPパターンに一致しないよう組み立てる。
     expect(() =>
       parseConfig({ATLAS_HOST: ['192', '168', '1', '10'].join('.')}),
     ).toThrow(/ADMIN/);
@@ -91,10 +88,8 @@ describe('config / types validation', () => {
       title: 't',
       magnitude: Number.NaN,
     };
-    // ------------------
-    // 規模不明の地震報は medium に上げない（見出しだけの
+    // 🌋 規模不明の地震報は medium に上げない（見出しだけの
     // 空報と同格にしない）。
-    // ------------------
     expect(inferSeverity(base)).toBe('low');
     expect(inferSeverity({...base, magnitude: Infinity})).toBe('low');
   });
@@ -179,9 +174,7 @@ describe('incident matching hardening', () => {
       metadata: {eventId: '20261212090000'},
     });
     /*
-     * ------------------
-     * usgs の metadata.eventId は JMA EventID ではない。
-     * ------------------
+     * 💡 usgs の metadata.eventId は JMA EventID ではない。
      */
     expect(matchIncident(eewA, eewB).reason).not.toBe('shared-event-id');
   });
@@ -308,9 +301,7 @@ describe('store hardening', () => {
       t0,
     );
     /*
-     * ------------------
-     * 代表（p2p）を解決済みにして保持期間外へ送る。
-     * ------------------
+     * 💡 代表（p2p）を解決済みにして保持期間外へ送る。
      */
     store.upsertEvent(quake({state: 'resolved'}), t0);
     const later = new Date(t0.getTime() + 100 * 86400_000);
