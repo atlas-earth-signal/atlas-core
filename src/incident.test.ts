@@ -1,7 +1,7 @@
 import {describe, test} from 'node:test';
 
 import {expect} from 'expect';
-import {matchIncident} from './incident.ts';
+import {incidentSourcePriority, matchIncident} from './incident.ts';
 import type {IncidentCandidate} from './incident.ts';
 import {Store} from './store.ts';
 import type {EventInput} from './types.ts';
@@ -207,6 +207,37 @@ function quake(over: Partial<EventInput> = {}): EventInput {
 }
 
 describe('incident grouping in store', () => {
+  test('internal-only bmkg ranks below every public route', () => {
+    // 💡 代表が内部専用経路になると公開面から事象が消えるため、
+    // 公開経路（ptwc / gdacs 含む）より必ず下位に置く。
+    for (const sourceId of ['p2p', 'usgs', 'emsc', 'cwa', 'ptwc', 'gdacs']) {
+      expect(incidentSourcePriority('bmkg')).toBeGreaterThan(
+        incidentSourcePriority(sourceId),
+      );
+    }
+  });
+
+  test('EEW series keeps longPeriodClass from the report that carried it', () => {
+    const store = new Store(':memory:');
+    const eew = (metadata: Record<string, unknown>): EventInput => ({
+      sourceId: 'dmdss',
+      externalId: 'dmdss-eew-1',
+      kind: 'eew',
+      title: '緊急地震速報（予報）',
+      region: '千葉県',
+      magnitude: 6.5,
+      latitude: 35.0,
+      longitude: 140.0,
+      occurredAt: T0.toISOString(),
+      metadata,
+    });
+    store.upsertEvent(eew({serial: 1, longPeriodClass: 3}), at(0));
+    // 💡 長周期階級を持たない続報（VXSE44 相当）で消えてはならない。
+    const next = store.upsertEvent(eew({serial: 2}), at(30));
+    expect(next.event.metadata.longPeriodClass).toBe(3);
+    store.close();
+  });
+
   test('second route is duplicate-suppressed; sources aggregate', () => {
     const store = new Store(':memory:');
     const first = store.upsertEvent(quake(), at(0));

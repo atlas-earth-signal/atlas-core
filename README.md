@@ -10,8 +10,18 @@ npm install @atlas-earth-signal/earth-signal-core
 ```
 
 ```ts
-import {createStore} from '@atlas-earth-signal/earth-signal-core';
+import {parseConfig, Store} from '@atlas-earth-signal/earth-signal-core';
+
+const config = parseConfig(process.env);
+const store = new Store(config.dbPath, {
+  incidentDedup: config.incidentDedup,
+});
 ```
+
+`parseConfig` の既定値は安全側です。待ち受けはループバック
+（`127.0.0.1:8787`）、配信は dry-run、公開面の緊急地震速報は
+summary（表示項目のみ）、互換APIと Discord bot は無効です。
+環境変数の全一覧と既定値は `src/config.ts` が正本です。
 
 ## 開発
 

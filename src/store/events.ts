@@ -208,6 +208,7 @@ function carryOverSeriesFields(
     'areaScales',
     'areaArrivals',
     'warnAreas',
+    'longPeriodClass',
     'tsunamiStatus',
     'tsunamiComment',
     'eventId',
