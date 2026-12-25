@@ -32,6 +32,8 @@ npm run verify
 
 Node.js 22 以上が必要です。
 
+依存関係の更新・戻し手順は [docs/dependencies.ja.md](docs/dependencies.ja.md) を参照してください。
+
 ## ライセンス
 
 MIT License（`LICENSE` 参照）。
