@@ -1,12 +1,10 @@
 # earth-signal-core
 
-[English](README.md) | [日本語](README.ja.md)
+[日本語](README.md) | [English](README.en.md)
 
-A foundation library for disaster and infrastructure information. It
-provides event types, SQLite storage, severity assessment, aggregation
-and deduplication, and fingerprint / identity checks.
+災害・インフラ情報の基盤ライブラリです。イベント型、SQLite保存、深刻度判定、集約・重複判定、指紋・同一性判定を提供します。
 
-## Quick start
+## クイックスタート
 
 ```sh
 npm install @atlas-earth-signal/earth-signal-core
@@ -21,26 +19,21 @@ const store = new Store(config.dbPath, {
 });
 ```
 
-## Configuration
+## 設定
 
-The defaults from `parseConfig` are on the safe side: listening is
-loopback only (`127.0.0.1:8787`), delivery is dry-run, earthquake early
-warnings on the public surface are summary-only (display fields only),
-and the compatibility API and Discord bot are disabled. The full list
-of environment variables and their defaults lives in `src/config.ts`,
-which is the source of truth.
+`parseConfig` の既定値は安全側です。待ち受けはループバック（`127.0.0.1:8787`）、配信は dry-run、公開面の緊急地震速報は summary（表示項目のみ）、互換APIと Discord bot は無効です。環境変数の全一覧と既定値は `src/config.ts` が正本です。
 
-## Development
+## 開発・テスト
 
 ```sh
 npm ci
 npm run verify
 ```
 
-Node.js 22 or later is required.
+Node.js 22 以上が必要です。
 
-Dependency updates and rollback: see [docs/dependencies.md](docs/dependencies.md).
+依存関係の更新・戻し手順は [docs/dependencies.ja.md](docs/dependencies.ja.md) を参照してください。
 
-## License
+## ライセンス
 
-MIT License (see `LICENSE`).
+MIT License（`LICENSE` 参照）。
